@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <rect x=".5" y=".5" width="31" height="31" rx="3" fill="#101114" stroke="#686970"/>
+  <rect x="3" y="3" width="26" height="26" rx="1" fill="#34343e"/>
+  <path fill="#f3f5ff" d="M5 4h11v2H5z"/>
+  <rect x="21" y="4" width="6" height="2" rx="1" fill="#89dc55"/>
+  <rect x="4" y="8" width="24" height="10" rx="1" fill="#575466"/>
+  <path fill="#ffcf85" d="m6 12 4-2 4 2-4 2z"/>
+  <path fill="#ce9155" d="m6 12 4 2v3l-4-2z"/>
+  <path fill="#985a3a" d="m14 12-4 2v3l4-2z"/>
+  <path fill="#81e4ff" d="M16 10h10v2H16z"/>
+  <path fill="#fff" d="M16 14h6v2h-6z"/>
+  <rect x="4" y="19" width="24" height="2" rx="1" fill="#83828d"/>
+  <rect x="4" y="19" width="15" height="2" rx="1" fill="#52d4ff"/>
+  <path fill="#e2e3e7" d="M4 23h4v4H4z"/>
+  <path fill="#96db65" d="M9 23h4v4H9z"/>
+  <path fill="#ff8223" d="M14 23h4v4h-4z"/>
+  <path fill="#aaaeba" d="M19 23h4v4h-4z"/>
+  <path fill="#60c6fc" d="M24 23h4v4h-4z"/>
+</svg>

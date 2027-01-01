@@ -2,8 +2,10 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
 <title>USB-Einrichtung · Bambuddy Screen</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="setup.js"></script>
 <main class="usb wrap">
@@ -33,7 +35,7 @@
   <form id="config" autocomplete="off">
     <fieldset>
       <legend>Bambuddy</legend>
-      <label>Serveradresse<input name="url" placeholder="http://bambuddy.example:8000" type="url" pattern="https?://.+" maxlength="128" required></label>
+      <label>Serveradresse<input name="url" placeholder="http://192.168.x.x:8000" type="url" pattern="https?://.+" maxlength="128" required></label>
       <label>API-Key (für den Erststart)<input name="key" placeholder="Aus Bambuddy → Settings → API Keys" type="password" maxlength="96"></label>
       <label>Drucker-ID<input name="pid" placeholder="z. B. 1" type="number" min="1" max="2147483647" required></label>
       <label>Kamera-Token (optional)<input name="cam" placeholder="Nur für das Livebild" type="password" maxlength="96"></label>
@@ -41,11 +43,12 @@
     <label><input name="src" type="checkbox" checked> MQTT nutzen (empfohlen)</label>
     <fieldset id="broker">
       <legend>MQTT</legend>
-      <label>Broker<input name="mhost" placeholder="mqtt.example" maxlength="64" required></label>
+      <label>Broker<input name="mhost" placeholder="192.168.x.x" maxlength="64" required></label>
       <label>Port<input name="mport" placeholder="Standard 1883" type="number" min="1" max="65535" value="1883" required></label>
       <label>Benutzer (optional)<input name="muser" placeholder="Benutzername beim Broker" maxlength="32"></label>
       <label>Passwort (optional)<input name="mpass" placeholder="Passwort beim Broker" type="password" maxlength="64"></label>
-      <label>Status-Topic<input name="mtopic" maxlength="128" required placeholder="bambuddy/printers/&lt;Seriennummer&gt;/status"></label>
+      <label>Status-Topic<input name="mtopic" aria-describedby="topic-hint" maxlength="128" required placeholder="bambuddy/printers/&lt;Seriennummer&gt;/status"></label>
+      <small id="topic-hint">Ersetze &lt;Seriennummer&gt; durch die Drucker-SN. Du findest sie in Bambu Handy unter <b>Drucker → Einstellungen → Firmware-Version</b>.</small>
     </fieldset>
     <details><summary>Welche Felder dürfen leer bleiben?</summary>
       <p>Bei gleichem Server bleiben API-Key und Kamera-Token erhalten. Das MQTT-Passwort bleibt bei gleichem Broker, Port und Benutzer erhalten.</p>

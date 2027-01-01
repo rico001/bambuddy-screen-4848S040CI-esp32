@@ -8,7 +8,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:#0c0e12
 nav .wrap{display:flex;align-items:center;height:68px}
 nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(15,17,21,.9);backdrop-filter:blur(8px);z-index:5}
 .logo{font-weight:700;font-size:19px;display:flex;align-items:center;gap:10px}
-.logo i{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--acc),#0d6f69)}
+.logo i{width:26px;height:26px;background:url("favicon.svg") center/contain no-repeat}
 nav .links{margin-left:auto;display:flex;gap:28px;color:var(--mut);font-size:15px;align-items:center}
 nav .links a:hover{color:var(--fg)}
 nav .gh{border:1px solid var(--line);padding:7px 13px;border-radius:8px;color:var(--fg)}
