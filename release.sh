@@ -17,11 +17,12 @@
 # Fuer --upload muss am Display "Einstellungen -> FIRMWARE -> Web-Update"
 # eingeschaltet sein; die dort angezeigte Adresse ist das Ziel.
 #
-# Laeuft nach --upload nachweislich das neue Abbild, setzt das Skript den
-# Tag FW_v<version>_for_bambuddy_v<getestet> und legt das GitHub-Release an
-# (mit "gh", sonst steht der Link zum Anlegen da) — aber nur von einem
-# sauberen, gepushten main und nur einmal je Version. Die .bin wird nicht
-# angehaengt: Sie enthaelt die Zugangsdaten aus include/secrets.h.
+# Laeuft nach --upload nachweislich das neue Abbild, pusht das Skript den
+# Tag FW_v<version>_for_bambuddy_v<getestet> — nur von einem sauberen,
+# gepushten main und nur einmal je Version. Der Tag startet die GitHub-Action
+# (.github/workflows/release.yml), die die Firmware ohne Zugangsdaten baut
+# und das Release mit den .bin anlegt. Die Datei von hier enthaelt die Werte
+# aus include/secrets.h und wird nie hochgeladen.
 #
 set -euo pipefail
 
@@ -59,7 +60,7 @@ while [[ $# -gt 0 ]]; do
         ;;
     --upload=*) upload_host="${1#--upload=}" ;;
     -h | --help)
-        sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '3,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)
@@ -216,14 +217,13 @@ publish_release() {
         return 0
     fi
 
-    local tested tag prev notes
+    local tested tag
     tested="$(sed -nE 's/.*#define BB_TESTED_VERSION "([^"]+)".*/\1/p' src/bambuddy_version.h)"
     if [[ -z "$tested" ]]; then
         echo "Kein Release: BB_TESTED_VERSION in src/bambuddy_version.h nicht gefunden."
         return 0
     fi
     tag="FW_v${VERSION}_for_bambuddy_v${tested}"
-    prev="$(git tag --list 'FW_v*' --sort=-creatordate | head -1)"
 
     if ! git tag "$tag" HEAD; then
         echo "Tag $tag konnte nicht angelegt werden." >&2
@@ -237,26 +237,13 @@ publish_release() {
     fi
     echo "Tag:           $tag"
 
-    notes="Firmware $VERSION, getestet gegen Bambuddy v$tested. Build-Kennung \`$build_id\`."
-
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-        local args=(release create "$tag" --title "$tag" --verify-tag --latest
-            --generate-notes --notes "$notes")
-        [[ -n "$prev" ]] && args+=(--notes-start-tag "$prev")
-        if gh "${args[@]}"; then
-            return 0
-        fi
-        echo "gh konnte das Release nicht anlegen." >&2
-    else
-        echo "gh ist nicht angemeldet (einmalig: gh auth login)."
-    fi
-
-    # Ohne gh: Tag steht, das Release ist dann ein Klick im Browser.
+    # Den Rest macht .github/workflows/release.yml: Sie baut die Firmware
+    # ohne Zugangsdaten neu und legt das Release mit beiden .bin an. Die
+    # Datei von hier (mit secrets.h gebaut) verlaesst den Rechner nicht.
     local repo
     repo="$(git remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##')"
-    echo "Release im Browser anlegen (Tag und Titel sind vorbelegt):"
-    echo "  https://github.com/$repo/releases/new?tag=$tag&title=$tag"
-    [[ -n "$prev" ]] && echo "  Dort \"Previous tag\" = $prev waehlen und \"Generate release notes\" klicken."
+    echo "GitHub baut jetzt die oeffentliche Firmware und legt das Release an:"
+    echo "  https://github.com/$repo/actions/workflows/release.yml"
     return 0
 }
 

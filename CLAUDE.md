@@ -398,13 +398,21 @@ der Parser ein neues Feld aus, muss es dort mit in den Filter.
   zu erkennen, welcher Stand läuft. Nur Doku/Skripte geändert (nichts unter
   `src/`, `include/`, `platformio.ini`) → nicht erhöhen. In der
   Zusammenfassung die neue Nummer nennen.
-- **Releases legt `release.sh` selbst an**, nach `--upload`, sobald das Gerät
-  die neue Build-Kennung meldet: Tag `FW_v<version>_for_bambuddy_v<getestet>`
-  (aus `version.txt` und `BB_TESTED_VERSION`) und GitHub-Release mit
-  generierten Notizen. Nur von sauberem, gepushtem `main`, einmal je Version;
-  ohne angemeldetes `gh` gibt es stattdessen den vorbelegten Link. Keine
-  `.bin` anhängen — sie enthält die Zugangsdaten aus `include/secrets.h`.
-  Folge für die Reihenfolge: erst mergen und pushen, dann flashen, sonst
-  entsteht kein Release.
+- **Releases entstehen über `release.sh` und eine GitHub-Action.** Nach
+  `--upload`, sobald das Gerät die neue Build-Kennung meldet, pusht
+  `release.sh` den Tag `FW_v<version>_for_bambuddy_v<getestet>` (aus
+  `version.txt` und `BB_TESTED_VERSION`). Nur von sauberem, gepushtem
+  `main`, einmal je Version. Folge für die Reihenfolge: erst mergen und
+  pushen, dann flashen, sonst entsteht kein Release. Der Tag startet
+  `.github/workflows/release.yml`: Sie baut mit `secrets.example.h` (ohne
+  Zugangsdaten) und hängt `…-update.bin` (Web-Update) und `…-full.bin`
+  (erster Flash ab `0x0`) ans Release.
+- **Nie eine lokal gebaute `.bin` veröffentlichen** — sie enthält die Werte
+  aus `include/secrets.h` (WLAN, API-Key, MQTT). Und `secrets.example.h`
+  muss leer bleiben: Jeder Wert dort wird Startwert der öffentlichen
+  Firmware, auch Beispiele wie `"bb_..."`.
+- Git-Bibliotheken in `platformio.ini` sind auf Commits festgelegt, damit
+  die Action mit denselben Ständen baut wie der lokale Build. Beim
+  Aktualisieren den Commit bewusst hochsetzen.
 - Nach Änderungen an `include/lv_conf.h` muss `.pio/build` gelöscht werden,
   sonst greifen sie nicht.

@@ -313,12 +313,24 @@ it.
 ```
 
 After `--upload`, once the board reports the build id of the uploaded file,
-the script tags the commit as `FW_v<version>_for_bambuddy_v<tested>` and
-creates the GitHub release with generated notes (via `gh`; without a
-logged-in `gh` it prints a prefilled link instead). This only happens on a
-clean `main` that matches `origin/main`, and once per firmware version —
-repeated uploads of the same number add nothing. The `.bin` is not attached:
-it contains the defaults from `include/secrets.h`.
+the script pushes the tag `FW_v<version>_for_bambuddy_v<tested>`. This only
+happens on a clean `main` that matches `origin/main`, and once per firmware
+version — repeated uploads of the same number add nothing.
+
+The tag starts the GitHub Action `.github/workflows/release.yml`. It builds
+the firmware again with `include/secrets.example.h` — no credentials — and
+publishes the release with two files:
+
+| File | Use |
+|---|---|
+| `bambuddy-display-v<version>-update.bin` | Update a running display via its web update page |
+| `bambuddy-display-v<version>-full.bin` | First flash over USB, at address `0x0` |
+
+Wi-Fi, Bambuddy URL, API key and MQTT are then set up on the device. The
+local build in `firmware-build/` contains your `include/secrets.h` defaults
+and never leaves your machine. Keep `secrets.example.h` free of real or
+example values: whatever is in there becomes the start value of every
+public firmware.
 
 The result lands in `firmware-build/`:
 

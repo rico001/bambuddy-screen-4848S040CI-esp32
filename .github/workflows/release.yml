@@ -1,0 +1,118 @@
+# Baut die oeffentliche Firmware und legt das GitHub-Release an.
+#
+# Ausgeloest durch den Tag FW_v<version>_for_bambuddy_v<getestet>, den
+# release.sh nach einem erfolgreichen Upload von main pusht. Gebaut wird mit
+# include/secrets.example.h, also ohne Zugangsdaten: WLAN, Bambuddy und MQTT
+# richtet man am Geraet ein. Die Firmware auf Ricos eigenem Display (mit
+# seiner secrets.h gebaut) ist deshalb nicht dieselbe Datei wie die hier.
+#
+# Von Hand laesst sich ein bestehender Tag erneut bauen (Actions -> Release
+# -> Run workflow); das Release wird dann aktualisiert.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "FW_v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Bestehender Tag, z.B. FW_v1.0.15_for_bambuddy_v1.4.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Versionen aus dem Tag lesen
+        run: |
+          if [[ ! "$TAG" =~ ^FW_v([^_]+)_for_bambuddy_v(.+)$ ]]; then
+            echo "::error::Tag '$TAG' hat nicht die Form FW_v<version>_for_bambuddy_v<version>"
+            exit 1
+          fi
+          fw="${BASH_REMATCH[1]}"
+          bb="${BASH_REMATCH[2]}"
+          file_fw="$(grep -v '^[[:space:]]*#' version.txt | grep -m1 '[^[:space:]]' | tr -d '[:space:]')"
+          file_bb="$(sed -nE 's/.*#define BB_TESTED_VERSION "([^"]+)".*/\1/p' src/bambuddy_version.h)"
+          # Der Tag muss zum Code passen, sonst truege das Release einen
+          # falschen Namen.
+          if [[ "$fw" != "$file_fw" || "$bb" != "$file_bb" ]]; then
+            echo "::error::Tag sagt $fw/$bb, der Code $file_fw/$file_bb"
+            exit 1
+          fi
+          echo "FW=$fw" >> "$GITHUB_ENV"
+          echo "BB=$bb" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/libdeps
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: PlatformIO installieren
+        run: pip install "platformio==6.2.0"
+
+      - name: Oeffentliche Startwerte (ohne Zugangsdaten)
+        run: cp include/secrets.example.h include/secrets.h
+
+      - name: Bauen
+        run: pio run
+
+      - name: Dateien fuer das Release
+        run: |
+          build=.pio/build/esp32-4848S040CIY1
+          mkdir -p dist
+          # Fuer das Web-Update eines schon eingerichteten Displays.
+          cp "$build/firmware.bin" "dist/bambuddy-display-v${FW}-update.bin"
+          # Fuer den ersten Flash per USB: Bootloader, Partitionstabelle,
+          # boot_app0 und App in einer Datei ab Adresse 0x0.
+          python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32s3 merge_bin \
+            -o "dist/bambuddy-display-v${FW}-full.bin" \
+            --flash_mode keep --flash_freq keep --flash_size 16MB \
+            0x0 "$build/bootloader.bin" \
+            0x8000 "$build/partitions.bin" \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 "$build/firmware.bin"
+          # Dieselbe Kennung zeigt die Statusseite des Displays.
+          build_id="$(dd if="$build/firmware.bin" bs=1 skip=176 count=8 2>/dev/null | xxd -p)"
+          {
+            echo "Firmware **$FW**, getestet gegen Bambuddy **v$BB**."
+            echo
+            echo "| Datei | Wofür |"
+            echo "|---|---|"
+            echo "| \`bambuddy-display-v${FW}-update.bin\` | Update eines laufenden Displays über dessen Web-Update-Seite |"
+            echo "| \`bambuddy-display-v${FW}-full.bin\` | Erster Flash per USB, ab Adresse \`0x0\` |"
+            echo
+            echo "Ohne Zugangsdaten gebaut: WLAN, Bambuddy-Adresse, API-Key und MQTT werden am Gerät eingerichtet."
+            echo "Build-Kennung: \`$build_id\`"
+            echo
+            echo "SHA-256:"
+            echo '```'
+            (cd dist && sha256sum *.bin)
+            echo '```'
+          } > notes.md
+          cat notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: ${{ env.TAG }}
+          body_path: notes.md
+          generate_release_notes: true
+          make_latest: true
+          files: dist/*.bin
