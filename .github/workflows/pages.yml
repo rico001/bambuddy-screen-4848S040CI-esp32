@@ -75,6 +75,10 @@ jobs:
           EOF
 
           sed -i "s/{{FW}}/${fw}/g; s/{{BB}}/${bb}/g" _site/*.html
+          # Neue URLs bei geaendertem Inhalt, auch ohne neues Firmware-Release.
+          css_hash="$(sha256sum _site/style.css | cut -c1-16)"
+          js_hash="$(sha256sum _site/setup.js | cut -c1-16)"
+          sed -i "s|href=\"style.css\"|href=\"style.css?v=${css_hash}\"|g; s|src=\"setup.js\"|src=\"setup.js?v=${js_hash}\"|g" _site/*.html
           if grep -l '{{' _site/*.html; then
             echo "::error::Platzhalter in den oben genannten Seiten nicht ersetzt"
             exit 1

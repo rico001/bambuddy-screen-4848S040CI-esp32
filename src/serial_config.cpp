@@ -4,6 +4,7 @@
 #include "bambuddy_api.h"
 #include "bambuddy_config.h"
 #include "ui_dialog.h"
+#include "settings_screen.h"
 
 const char *bambuddy_import(const char *json);
 
@@ -86,6 +87,9 @@ void request(Request action)
         resolve(true);
         return;
     }
+    // USB ist keine Touch-Eingabe. Den Schoner samt Weckflaeche abbauen,
+    // bevor die Rueckfrage auf derselben LVGL-Ebene erscheint.
+    settings_screen_wake();
     ui_confirm("USB-Einrichtung",
         action == Request::Wifi ? "WLAN über USB ändern?" :
         "Bambuddy und MQTT übernehmen und neu starten? Nur bestätigen, wenn du die Einrichtung selbst gestartet hast.",
@@ -139,6 +143,8 @@ void serial_config_poll()
         ui_confirm_close();
         resolve(false);
     }
+    // Auch bei 30 s Abschaltzeit darf die Weckflaeche den Dialog nie verdecken.
+    if (pending != Request::None) lv_display_trigger_activity(nullptr);
     if (joining && wifi_usb_state() != 3) {
         joining = false;
         int state = wifi_usb_state();

@@ -1,5 +1,8 @@
 #include <Arduino.h>
 #include <esp32_smartdisplay.h>
+#ifdef TOUCH_GT911_I2C
+#include <esp_lcd_touch.h>
+#endif
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
@@ -178,6 +181,28 @@ static void log_memory(const char *stage)
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 }
 
+#ifdef TOUCH_GT911_I2C
+// Manche 4848S040 melden 1085 x 600, liefern aber bereits Pixelkoordinaten
+// fuer 480 x 480. Nur dort die zusaetzliche Skalierung des Treibers umgehen.
+static void fix_gt911_coordinates()
+{
+    auto *input = lv_indev_get_next(nullptr);
+    if (!input || lv_indev_get_type(input) != LV_INDEV_TYPE_POINTER) return;
+    auto touch = static_cast<esp_lcd_touch_handle_t>(lv_indev_get_user_data(input));
+    if (!touch || !touch->config.process_coordinates ||
+        touch->config.x_max != 480 || touch->config.y_max != 480) return;
+
+    uint8_t info[10];
+    if (esp_lcd_panel_io_rx_param(touch->io, 0x8140, info, sizeof(info)) != ESP_OK) return;
+    const unsigned width = info[6] | (info[7] << 8);
+    const unsigned height = info[8] | (info[9] << 8);
+    if (memcmp(info, "911", 3) == 0 && width == 1085 && height == 600) {
+        touch->config.process_coordinates = nullptr;
+        Serial.println("[Touch] GT911: native 480x480-Koordinaten");
+    }
+}
+#endif
+
 void setup()
 {
     Serial.setRxBufferSize(1536);
@@ -189,6 +214,9 @@ void setup()
     Serial.printf("\n[Start] Letzter Neustart: %s\n", restart_reason);
 
     smartdisplay_init();
+#ifdef TOUCH_GT911_I2C
+    fix_gt911_coordinates();
+#endif
 
     // Theme vor dem Bau der Screens setzen, sonst blitzt kurz das falsche auf
     settings_apply_saved();
