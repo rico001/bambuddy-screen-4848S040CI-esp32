@@ -5,7 +5,7 @@
 # neuesten Releases hier mit auf die Seite gelegt (firmware/) und
 # manifest.json dazu geschrieben.
 #
-# Laeuft nach jedem Release (aufgerufen von release.yml), bei Aenderungen an
+# Laeuft nach jedem Release (von release.yml auf main gestartet), bei Aenderungen an
 # site/ oder den Bildern auf main und von Hand (Actions -> Pages -> Run
 # workflow). Einmalig noetig: Settings -> Pages -> Source "GitHub Actions".
 
@@ -19,7 +19,6 @@ on:
       - "docs/screen-*.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read

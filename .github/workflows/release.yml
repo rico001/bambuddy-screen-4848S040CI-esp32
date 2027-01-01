@@ -119,11 +119,15 @@ jobs:
 
   # Web-Installer auf die neue Firmware umstellen. Ein vom GITHUB_TOKEN
   # angelegtes Release loest selbst keine weiteren Workflows aus, deshalb
-  # direkt aufrufen.
+  # pages.yml ausdruecklich starten, und zwar auf main: Die Umgebung
+  # github-pages nimmt nur Deployments von main an, nicht von einem Tag.
   pages:
     needs: release
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
+      actions: write
+    steps:
+      - name: Pages-Workflow auf main starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
