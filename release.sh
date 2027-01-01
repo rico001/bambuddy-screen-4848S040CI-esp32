@@ -12,9 +12,16 @@
 #   ./release.sh --build             vorher "pio run" laufen lassen
 #   ./release.sh --force             bestehende Datei derselben Version ersetzen
 #   ./release.sh --upload 192.168.1.23   danach aufs Geraet schicken
+#   ./release.sh --no-release        nach dem Upload kein GitHub-Release
 #
 # Fuer --upload muss am Display "Einstellungen -> FIRMWARE -> Web-Update"
 # eingeschaltet sein; die dort angezeigte Adresse ist das Ziel.
+#
+# Laeuft nach --upload nachweislich das neue Abbild, setzt das Skript den
+# Tag FW_v<version>_for_bambuddy_v<getestet> und legt das GitHub-Release an
+# (mit "gh", sonst steht der Link zum Anlegen da) — aber nur von einem
+# sauberen, gepushten main und nur einmal je Version. Die .bin wird nicht
+# angehaengt: Sie enthaelt die Zugangsdaten aus include/secrets.h.
 #
 set -euo pipefail
 
@@ -32,12 +39,14 @@ SLOT_BYTES=$((0x1E0000))
 
 do_build=0
 force=0
+do_release=1
 upload_host=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
     --build) do_build=1 ;;
     --force) force=1 ;;
+    --no-release) do_release=0 ;;
     --upload)
         # Adresse als eigenes Wort oder mit "=" — beides tippt sich jemand
         # aus dem Gedaechtnis so hin.
@@ -50,7 +59,7 @@ while [[ $# -gt 0 ]]; do
         ;;
     --upload=*) upload_host="${1#--upload=}" ;;
     -h | --help)
-        sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)
@@ -161,6 +170,96 @@ if [[ -z "$upload_host" ]]; then
     exit 0
 fi
 
+# --- GitHub-Release --------------------------------------------------------
+#
+# Erst aufgerufen, wenn das Geraet die Build-Kennung der hochgeladenen Datei
+# meldet: Ein Release steht damit fuer eine Fassung, die wirklich lief. Jede
+# Bedingung, die nicht passt, bricht nur das Release ab, nie das Skript —
+# der Upload ist zu diesem Zeitpunkt schon geglueckt.
+publish_release() {
+    cd "$ROOT"
+    echo
+    echo "==> GitHub-Release"
+
+    # Getaggt wird HEAD. Das stimmt nur, wenn der Build aus genau diesem
+    # Commit stammt: main, nichts Uncommittetes, nichts nach dem Build
+    # geaendert, und auf GitHub derselbe Stand.
+    local branch
+    branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if [[ "$branch" != "main" ]]; then
+        echo "Kein Release: gebaut auf '$branch', Releases gibt es nur von main."
+        return 0
+    fi
+    if [[ -n "$(git status --porcelain -- src include platformio.ini version.txt)" ]]; then
+        echo "Kein Release: uncommittete Aenderungen in der Firmware."
+        return 0
+    fi
+    if [[ -n "$newer" ]]; then
+        echo "Kein Release: $(basename "$newer") ist neuer als der Build."
+        return 0
+    fi
+    if ! git fetch -q --tags origin main; then
+        echo "Kein Release: GitHub nicht erreichbar."
+        return 0
+    fi
+    if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+        echo "Kein Release: main ist nicht gepusht oder liegt hinter origin/main."
+        return 0
+    fi
+
+    # Ein Release je Firmware-Version. Das Web-Update mit --force laedt
+    # dieselbe Nummer oft mehrmals hoch; dabei soll nichts Neues entstehen.
+    local existing
+    existing="$(git tag --list "FW_v${VERSION}_for_bambuddy_v*" | head -1)"
+    if [[ -n "$existing" ]]; then
+        echo "Kein neues Release: fuer $VERSION gibt es schon $existing."
+        return 0
+    fi
+
+    local tested tag prev notes
+    tested="$(sed -nE 's/.*#define BB_TESTED_VERSION "([^"]+)".*/\1/p' src/bambuddy_version.h)"
+    if [[ -z "$tested" ]]; then
+        echo "Kein Release: BB_TESTED_VERSION in src/bambuddy_version.h nicht gefunden."
+        return 0
+    fi
+    tag="FW_v${VERSION}_for_bambuddy_v${tested}"
+    prev="$(git tag --list 'FW_v*' --sort=-creatordate | head -1)"
+
+    if ! git tag "$tag" HEAD; then
+        echo "Tag $tag konnte nicht angelegt werden." >&2
+        return 0
+    fi
+    if ! git push -q origin "refs/tags/$tag"; then
+        # Sonst hielte der naechste Lauf die Version fuer veroeffentlicht.
+        git tag -d "$tag" >/dev/null
+        echo "Tag $tag konnte nicht gepusht werden." >&2
+        return 0
+    fi
+    echo "Tag:           $tag"
+
+    notes="Firmware $VERSION, getestet gegen Bambuddy v$tested. Build-Kennung \`$build_id\`."
+
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+        local args=(release create "$tag" --title "$tag" --verify-tag --latest
+            --generate-notes --notes "$notes")
+        [[ -n "$prev" ]] && args+=(--notes-start-tag "$prev")
+        if gh "${args[@]}"; then
+            return 0
+        fi
+        echo "gh konnte das Release nicht anlegen." >&2
+    else
+        echo "gh ist nicht angemeldet (einmalig: gh auth login)."
+    fi
+
+    # Ohne gh: Tag steht, das Release ist dann ein Klick im Browser.
+    local repo
+    repo="$(git remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##')"
+    echo "Release im Browser anlegen (Tag und Titel sind vorbelegt):"
+    echo "  https://github.com/$repo/releases/new?tag=$tag&title=$tag"
+    [[ -n "$prev" ]] && echo "  Dort \"Previous tag\" = $prev waehlen und \"Generate release notes\" klicken."
+    return 0
+}
+
 # --- Hochladen -----------------------------------------------------------
 #
 # Dasselbe, was das Formular im Browser schickt: ein Multipart-POST auf
@@ -200,6 +299,7 @@ for _ in $(seq 1 20); do
 
     if [[ "$running" == "$build_id" ]]; then
         echo "Laeuft: $build_id — das ist die soeben hochgeladene Fassung."
+        [[ $do_release -eq 1 ]] && publish_release
         exit 0
     fi
 

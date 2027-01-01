@@ -398,5 +398,13 @@ der Parser ein neues Feld aus, muss es dort mit in den Filter.
   zu erkennen, welcher Stand läuft. Nur Doku/Skripte geändert (nichts unter
   `src/`, `include/`, `platformio.ini`) → nicht erhöhen. In der
   Zusammenfassung die neue Nummer nennen.
+- **Releases legt `release.sh` selbst an**, nach `--upload`, sobald das Gerät
+  die neue Build-Kennung meldet: Tag `FW_v<version>_for_bambuddy_v<getestet>`
+  (aus `version.txt` und `BB_TESTED_VERSION`) und GitHub-Release mit
+  generierten Notizen. Nur von sauberem, gepushtem `main`, einmal je Version;
+  ohne angemeldetes `gh` gibt es stattdessen den vorbelegten Link. Keine
+  `.bin` anhängen — sie enthält die Zugangsdaten aus `include/secrets.h`.
+  Folge für die Reihenfolge: erst mergen und pushen, dann flashen, sonst
+  entsteht kein Release.
 - Nach Änderungen an `include/lv_conf.h` muss `.pio/build` gelöscht werden,
   sonst greifen sie nicht.

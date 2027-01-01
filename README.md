@@ -308,7 +308,17 @@ it.
 ./release.sh            # copy the current build
 ./release.sh --build    # run "pio run" first
 ./release.sh --force    # replace an existing file of the same version
+./release.sh --build --upload 192.168.1.23   # build, flash over Wi-Fi, publish
+./release.sh --no-release                    # flash without a GitHub release
 ```
+
+After `--upload`, once the board reports the build id of the uploaded file,
+the script tags the commit as `FW_v<version>_for_bambuddy_v<tested>` and
+creates the GitHub release with generated notes (via `gh`; without a
+logged-in `gh` it prints a prefilled link instead). This only happens on a
+clean `main` that matches `origin/main`, and once per firmware version —
+repeated uploads of the same number add nothing. The `.bin` is not attached:
+it contains the defaults from `include/secrets.h`.
 
 The result lands in `firmware-build/`:
 
