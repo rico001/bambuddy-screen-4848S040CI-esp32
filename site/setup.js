@@ -1,9 +1,14 @@
 'use strict';
-const form = document.querySelector('form');
+const form = document.querySelector('#config');
+const wifi = document.querySelector('#wifi');
+const join = document.querySelector('#join');
+const results = document.querySelector('#results');
+const openNetwork = document.querySelector('#openNetwork');
+const reveal = document.querySelector('#reveal');
 const fields = form.elements;
 const button = form.querySelector('button');
 const test = document.querySelector('#test');
-const statusText = form.querySelector('output');
+const statusText = document.querySelector('output');
 const broker = document.querySelector('#broker');
 const encoder = new TextEncoder();
 
@@ -12,9 +17,35 @@ function updateSource() {
 }
 fields.src.onchange = updateSource;
 updateSource();
-test.disabled = button.disabled = !navigator.serial;
-statusText.textContent = button.disabled
-  ? 'Öffne diese Seite über HTTPS in Chrome oder Edge am Computer.' : '';
+const unsupported = navigator.serial ? '' : 'Öffne diese Seite über HTTPS in Chrome oder Edge am Computer.';
+const nav = document.querySelectorAll('[data-page]');
+function page(index) {
+  document.querySelectorAll('.usb section').forEach((el, i) => el.hidden = index !== i);
+  nav.forEach(el => {
+    if (+el.dataset.page === index) el.setAttribute('aria-current', 'step');
+    else el.removeAttribute('aria-current');
+  });
+  statusText.className = '';
+  statusText.textContent = unsupported;
+  results.replaceChildren();
+  window.scrollTo(0, 0);
+}
+nav.forEach(el => el.onclick = () => page(+el.dataset.page));
+function busy(value) {
+  nav.forEach(el => el.disabled = value);
+  test.disabled = button.disabled = join.disabled = value || !!unsupported;
+  for (const set of document.querySelectorAll('form fieldset')) set.disabled = value;
+  if (!value) updateSource();
+}
+reveal.onchange = () => wifi.elements.password.type = reveal.checked ? 'text' : 'password';
+openNetwork.onchange = () => {
+  const pw = wifi.elements.password;
+  pw.disabled = openNetwork.checked;
+  pw.required = !pw.disabled;
+  if (pw.disabled) pw.value = '';
+};
+page(0);
+busy(false);
 
 function settings() {
   const data = Object.fromEntries(new FormData(form));
@@ -80,41 +111,103 @@ function report(reply) {
           'Kamerabild: ' + labels[camera]].join('\n');
 }
 
-async function connect(event) {
-  const testing = event.currentTarget === test;
-  event.preventDefault();
-  if (button.disabled) return;
-  test.disabled = button.disabled = true;
-  statusText.className = '';
-  let port, reader, writer;
+// Improv Serial v1. The binary checksum can itself be a newline.
+const magic = encoder.encode('IMPROV');
+function sum(bytes) {
+  return bytes.reduce((n, b) => (n + b) & 255, 0);
+}
+function wifiFrame(name, password) {
+  const ssid = encoder.encode(name);
+  const pw = encoder.encode(password);
+  if (!ssid.length || ssid.length > 32 || pw.length > 64)
+    throw new Error('Maximal 32 Bytes für den WLAN-Namen und 64 für das Passwort. Umlaute zählen mehrfach.');
+  if (pw.length && (pw.length < 8 || (pw.length === 64 && !/^[0-9a-f]{64}$/i.test(password))))
+    throw new Error('Prüfe den WLAN-Schlüssel. Er benötigt 8 bis 63 Bytes oder 64 Hex-Zeichen.');
+  const args = [ssid.length, ...ssid, pw.length, ...pw];
+  const bytes = [...magic, 1, 3, args.length+2, 1, args.length, ...args];
+  return Uint8Array.from([...bytes, sum(bytes), 10]);
+}
+
+async function provision(reader, writer, frame) {
+  const timer = setTimeout(() => reader.cancel().catch(() => {}), 65000);
+  const buf = [];
   try {
-    const json = testing ? null : settings();
+    await writer.write(frame);
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) throw new Error('Keine WLAN-Bestätigung. Prüfe den Status am Display.');
+      for (const byte of value) {
+        buf.push(byte);
+        while (buf.length && !magic.every((b,i) => i >= buf.length || b === buf[i])) buf.shift();
+        if (buf.length < 9 || buf.length < 10 + buf[8]) continue;
+        const packet = buf.splice(0);
+        if (packet[6] !== 1 || sum(packet.slice(0,-1)) !== packet.at(-1)) continue;
+        const type = packet[7], code = packet[9];
+        if (type === 2 && code) throw new Error('WLAN fehlgeschlagen. Prüfe Name und Passwort. Bestätige den Wechsel am Display.');
+        if (type === 1 && code === 3) statusText.textContent = 'Das Display verbindet sich mit dem WLAN …';
+        if (type === 4 && packet[8] >= 2 && code === 1) return;
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    frame.fill(0);
+  }
+}
+
+async function connect(event) {
+  event.preventDefault();
+  const testing = event.currentTarget === test;
+  const joining = event.currentTarget === wifi;
+  if (button.disabled) return;
+  statusText.className = '';
+  results.replaceChildren();
+  let port, reader, writer, frame;
+  try {
+    if (joining) frame = wifiFrame(wifi.elements.ssid.value, wifi.elements.password.value);
+    const json = testing || joining ? null : settings();
+    busy(true);
+    statusText.textContent = 'Wähle den USB-Anschluss des Displays …';
     port = await navigator.serial.requestPort();
     await port.open({baudRate:115200});
     reader = port.readable.getReader();
     writer = port.writable.getWriter();
     statusText.textContent = 'Display wird erkannt …';
     await exchange(reader, writer, 'BB1?', 'READY');
-    if (testing) {
+    if (joining) {
+      statusText.textContent = 'WLAN-Wechsel in 30 Sekunden am Display bestätigen.';
+      await provision(reader, writer, frame);
+      wifi.reset();
+      reveal.onchange();
+      openNetwork.onchange();
+      document.querySelector('#skip').textContent = 'Weiter zu Bambuddy →';
+      statusText.className = 'ok';
+      statusText.textContent = 'WLAN verbunden.';
+    } else if (testing) {
       statusText.textContent = 'Prüfe WLAN, Drucker, MQTT und Kamera …';
-      statusText.textContent = await exchange(reader, writer, 'BB1 TEST', 'TEST');
-      return;
+      const lines = await exchange(reader, writer, 'BB1 TEST', 'TEST');
+      for (const text of lines.split('\n')) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        results.append(item);
+      }
+      statusText.textContent = statusText.className === 'ok' ? 'Verbindungstest erfolgreich.' : 'Prüfe die Hinweise oben.';
+    } else {
+      statusText.textContent = 'Jetzt am Display bestätigen …';
+      await exchange(reader, writer, 'BB1 ' + json, 'SAVED');
+      form.reset();
+      page(2);
+      statusText.className = 'ok';
+      statusText.textContent = 'Gespeichert. Das Display startet neu.';
     }
-    statusText.textContent = 'Bitte innerhalb von 30 Sekunden auf dem Display bestätigen …';
-    await exchange(reader, writer, 'BB1 ' + json, 'SAVED');
-    form.reset();
-    updateSource();
-    statusText.className = 'ok';
-    statusText.textContent = 'Gespeichert. Warte auf den Neustart und klicke dann auf „Verbindung prüfen“.';
   } catch (error) {
     statusText.textContent = error.name === 'NotFoundError' ? 'Auswahl abgebrochen.'
       : error.name === 'Error' ? error.message : 'USB nicht verfügbar. Installer schließen und erneut versuchen.';
   } finally {
+    frame?.fill(0);
     reader?.releaseLock();
     writer?.releaseLock();
     if (port) await port.close().catch(() => {});
-    test.disabled = button.disabled = false;
+    busy(false);
   }
 }
-form.onsubmit = connect;
-test.onclick = connect;
+form.onsubmit = wifi.onsubmit = test.onclick = connect;

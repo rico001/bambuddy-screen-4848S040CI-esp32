@@ -9,30 +9,64 @@
 <main class="usb wrap">
   <a href="install.html#3">← Zur Anleitung</a>
   <h1>Einrichten per USB</h1>
-  <p>Ab Firmware 1.0.16, auch ohne erneutes Flashen. Schließe zuerst das Installationsfenster und den seriellen Monitor. Wähle anschließend den USB-Anschluss deines Displays.</p>
-  <form autocomplete="off">
+  <p>Ab Firmware 1.0.16 · Installer und seriellen Monitor schließen.</p>
+  <div class="usb-nav" aria-label="USB-Einrichtung">
+    <button type="button" data-page="0">1 · WLAN</button>
+    <button type="button" data-page="1">2 · Bambuddy &amp; MQTT</button>
+    <button type="button" data-page="2">3 · Test</button>
+  </div>
+  <section id="network">
+    <form id="wifi" autocomplete="off">
+      <fieldset>
+        <legend>WLAN · 2,4 GHz</legend>
+        <label>WLAN-Name (SSID)<input name="ssid" placeholder="Name deines WLANs" maxlength="32" required autocapitalize="off" spellcheck="false"></label>
+        <label>WLAN-Passwort<input type="password" name="password" maxlength="64" required placeholder="WLAN-Schlüssel vom Router"></label>
+        <label><input id="reveal" type="checkbox"> Passwort anzeigen</label>
+        <label><input id="openNetwork" type="checkbox"> Offenes WLAN ohne Passwort</label>
+      </fieldset>
+      <p>Bestätige einen WLAN-Wechsel am Display.</p>
+      <button class="btn p" id="join" disabled>WLAN verbinden</button>
+      <button type="button" class="btn s" data-page="1" id="skip">WLAN überspringen →</button>
+    </form>
+  </section>
+  <section hidden>
+  <form id="config" autocomplete="off">
     <fieldset>
       <legend>Bambuddy</legend>
-      <label>Serveradresse mit http:// oder https://<input name="url" type="url" pattern="https?://.+" maxlength="128" required></label>
-      <label>API-Key (bei Ersteinrichtung erforderlich)<input name="key" type="password" maxlength="96"></label>
-      <label>Drucker-ID<input name="pid" type="number" min="1" max="2147483647" required></label>
-      <label>Kamera-Token (optional)<input name="cam" type="password" maxlength="96"></label>
+      <label>Serveradresse<input name="url" placeholder="http://bambuddy.example:8000" type="url" pattern="https?://.+" maxlength="128" required></label>
+      <label>API-Key (für den Erststart)<input name="key" placeholder="Aus Bambuddy → Settings → API Keys" type="password" maxlength="96"></label>
+      <label>Drucker-ID<input name="pid" placeholder="z. B. 1" type="number" min="1" max="2147483647" required></label>
+      <label>Kamera-Token (optional)<input name="cam" placeholder="Nur für das Livebild" type="password" maxlength="96"></label>
     </fieldset>
-    <label><input name="src" type="checkbox" checked> MQTT für den Druckstatus verwenden (empfohlen)</label>
+    <label><input name="src" type="checkbox" checked> MQTT nutzen (empfohlen)</label>
     <fieldset id="broker">
       <legend>MQTT</legend>
-      <label>Broker<input name="mhost" maxlength="64" required></label>
-      <label>Port<input name="mport" type="number" min="1" max="65535" value="1883" required></label>
-      <label>Benutzer (optional)<input name="muser" maxlength="32"></label>
-      <label>Passwort (optional)<input name="mpass" type="password" maxlength="64"></label>
+      <label>Broker<input name="mhost" placeholder="mqtt.example" maxlength="64" required></label>
+      <label>Port<input name="mport" placeholder="Standard 1883" type="number" min="1" max="65535" value="1883" required></label>
+      <label>Benutzer (optional)<input name="muser" placeholder="Benutzername beim Broker" maxlength="32"></label>
+      <label>Passwort (optional)<input name="mpass" placeholder="Passwort beim Broker" type="password" maxlength="64"></label>
       <label>Status-Topic<input name="mtopic" maxlength="128" required placeholder="bambuddy/printers/&lt;Seriennummer&gt;/status"></label>
     </fieldset>
-    <p>Die Seite überträgt die Werte direkt per USB. Leere Felder für API-Key und Kamera-Token behalten die gespeicherten Werte bei gleicher Serveradresse. Das MQTT-Passwort bleibt bei gleichem Broker, Port und Benutzer erhalten. Bei einem Wechsel gib die Zugangsdaten neu ein.</p>
-    <p>Bestätige die Änderung innerhalb von 30 Sekunden am Display. Warte nach dem Neustart auf die WLAN-Verbindung und starte dann den Test.</p>
-    <button class="btn p" disabled>USB auswählen und speichern</button>
-    <button class="btn s" type="button" id="test" disabled>Verbindung prüfen</button>
-    <p>Der Test verwendet die auf dem Display gespeicherten Einstellungen und ruft bei hinterlegtem Kamera-Token ein Bild ab. Das Bild bleibt auf dem Gerät.</p>
-    <output role="status">Bitte JavaScript aktivieren.</output>
+    <details><summary>Welche Felder dürfen leer bleiben?</summary>
+      <p>Bei gleichem Server bleiben API-Key und Kamera-Token erhalten. Das MQTT-Passwort bleibt bei gleichem Broker, Port und Benutzer erhalten.</p>
+    </details>
+    <p>Bestätige innerhalb von 30 Sekunden am Display.</p>
+    <button class="btn p" id="save" disabled>Über USB speichern</button>
+    <button type="button" class="btn s" data-page="0">← WLAN</button>
   </form>
+  </section>
+  <section hidden>
+    <fieldset>
+      <legend>Verbindung prüfen</legend>
+      <p id="testHint">Warte auf WLAN. Wähle den USB-Anschluss erneut aus.</p>
+      <ul id="results"></ul>
+      <p>Ein Kameratest lädt ein Bild nur aufs Display.</p>
+      <button class="btn p" type="button" id="test" disabled>Verbindung prüfen</button>
+      <button type="button" class="btn s" data-page="1">← Einstellungen</button>
+    </fieldset>
+    <a class="btn s" href="install.html#5">Fertig →</a>
+  </section>
+  <output role="status" aria-live="polite">Bitte JavaScript aktivieren.</output>
+  <small>Übertragung nur per USB.</small>
 </main>
 </html>

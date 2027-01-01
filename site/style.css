@@ -82,7 +82,7 @@ footer a:hover{color:var(--fg)}
 }
 
 /* Startseite: Kurzfassung der Anleitung */
-.teaser{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.teaser{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
 .teaser a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:6px}
 .teaser a:hover{border-color:var(--acc)}
 .teaser i{font-style:normal;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:grid;place-items:center;margin-bottom:6px}
@@ -134,3 +134,31 @@ footer a:hover{color:var(--fg)}
 .usb button:disabled{opacity:.55}
 .usb output{color:var(--warn);white-space:pre-line}
 .usb output.ok{color:var(--ok)}
+
+@media(max-width:980px){
+  .stepper button{flex-direction:column;justify-content:center;gap:6px;padding:12px 4px;font-size:13px}
+  .stepper span{display:inline}
+  .teaser{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+}
+@media(max-width:580px){
+  .stepper button{font-size:11px;min-width:0}
+  .stepper span{overflow-wrap:anywhere}
+  .guide .wrap{padding-inline:12px}
+  .guide .btn{font-size:14px;padding:12px}
+}
+.usb section{padding:0}
+.usb-nav{display:grid;grid-template-columns:1fr 2fr 1fr;gap:6px;margin:6px 0 24px}
+.usb-nav button{background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--mut);padding:12px 4px;cursor:pointer;font:inherit;font-weight:600}
+.usb-nav [aria-current]{background:#163334;border-color:var(--acc);color:#72e5d7}
+.usb input:focus-visible,.usb button:focus-visible{outline:2px solid #72e5d7;outline-offset:3px}
+.usb small{display:block;color:var(--mut);margin-top:24px}
+.usb output:not(:empty){position:sticky;bottom:10px;border:1px solid var(--line);background:var(--card);padding:14px;border-radius:10px}
+.usb #results{list-style:none;margin:18px 0}
+.usb #results li{border-bottom:1px solid var(--line);padding:10px 0}
+.usb [hidden]{display:none!important}
+.usb fieldset p+p{margin-top:10px}
+@media(max-width:560px){.usb.wrap{padding:22px 14px}.usb-nav button{font-size:13px}.usb .btn{width:100%;justify-content:center}}
+
+:is(.pane,.usb) details{margin:18px 0;overflow-wrap:anywhere}
+:is(.pane,.usb) summary{cursor:pointer;color:#72e5d7}
+:is(.pane,.usb) details p{margin:10px 0}

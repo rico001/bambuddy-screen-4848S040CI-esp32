@@ -2,14 +2,14 @@
 <!--
   Installationsanleitung als Stepper. {{FW}} ersetzt pages.yml, ebenso liegt
   dort manifest.json mit der -full.bin des neuesten Releases.
-  Schritt per Adresse anspringbar: install.html#1 … #4.
+  Schritt per Adresse anspringbar: install.html#1 … #5.
 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installieren – Bambuddy Screen</title>
-<meta name="description" content="Bambuddy-Screen-Firmware in vier Schritten im Browser installieren und am Display oder per USB einrichten.">
+<meta name="description" content="Bambuddy-Screen-Firmware in fünf Schritten im Browser installieren und am Display oder per USB einrichten.">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
@@ -29,28 +29,27 @@
 <main class="guide"><div class="wrap">
   <div class="eyebrow">Installationsanleitung</div>
   <h2>Bambuddy Screen installieren</h2>
-  <p class="sub">Firmware {{FW}}, ohne Zugangsdaten gebaut. Richte WLAN und Bambuddy am Touchscreen oder ab Version 1.0.16 per USB ein.</p>
-
   <div class="stepper" role="tablist">
     <button role="tab" data-step="1"><i>1</i><span>Anschließen</span></button>
     <button role="tab" data-step="2"><i>2</i><span>Installieren</span></button>
-    <button role="tab" data-step="3"><i>3</i><span>Einrichten</span></button>
-    <button role="tab" data-step="4"><i>4</i><span>Fertig</span></button>
+    <button role="tab" data-step="3"><i>3</i><span>USB-Setup</span></button>
+    <button role="tab" data-step="4"><i>4</i><span>Touchscreen</span></button>
+    <button role="tab" data-step="5"><i>5</i><span>Fertig</span></button>
   </div>
 
   <section class="pane" data-step="1" role="tabpanel">
     <h3>Display anschließen</h3>
-    <p>Das Display per USB-C mit dem Rechner verbinden. Es startet sofort, egal was gerade darauf läuft.</p>
+    <p>Verbinde das Display per USB-C-Datenkabel mit dem Rechner.</p>
     <ul class="check">
-      <li><b>Datenkabel</b> verwenden. Reine Ladekabel haben keine Datenleitungen, dann taucht das Display nie auf.</li>
-      <li><b>Chrome oder Edge</b> am Rechner. Safari, Firefox und Handys können keine USB-Geräte ansprechen.</li>
-      <li>Das Display: <b>Sunton ESP32-4848S040</b> mit kapazitivem Touch. <a href="index.html#voraussetzungen" style="color:var(--acc)">Wo kaufen?</a></li>
+      <li>Chrome oder Edge am Rechner</li>
+      <li>Sunton ESP32-4848S040 mit kapazitivem Touch · <a href="index.html#voraussetzungen" style="color:var(--acc)">Kauflinks</a></li>
     </ul>
   </section>
 
   <section class="pane" data-step="2" role="tabpanel">
     <h3>Firmware installieren</h3>
-    <p>Auf den Knopf klicken, im Fenster des Browsers den seriellen Anschluss wählen (meist <b>USB Serial</b> oder <b>CH340</b>) und <b>Installieren</b> bestätigen. Das dauert etwa eine Minute.</p>
+    <p>Wähle <b>USB Serial</b> oder <b>CH340</b> und bestätige die Installation.</p>
+    <p class="note">Beim ersten Flashen <b>„Gerät löschen“</b> wählen. Alle Daten gehen verloren.</p>
     <div class="install">
       <esp-web-install-button manifest="manifest.json">
         <button slot="activate" class="btn p">⚡ Firmware {{FW}} installieren</button>
@@ -59,28 +58,37 @@
       </esp-web-install-button>
       <a class="btn s" href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases/latest">Release ansehen</a>
     </div>
-    <p class="note">Beim ersten Mal <b>„Gerät löschen“</b> anhaken. Dabei geht alles verloren, was vorher auf dem Display war.</p>
-    <p class="note">Wird kein Anschluss angezeigt: anderes Kabel probieren. Hilft das nicht, <b>BOOT</b> gedrückt halten, kurz <b>RESET</b> drücken und BOOT loslassen. Unter Windows braucht es eventuell den CH340-Treiber.</p>
+    <details><summary>Kein USB-Anschluss sichtbar?</summary>
+      <p>Teste ein anderes Datenkabel. Halte dann BOOT gedrückt, tippe auf RESET und lass BOOT los. Prüfe unter Windows den CH340-Treiber.</p>
+    </details>
   </section>
 
   <section class="pane" data-step="3" role="tabpanel">
-    <div class="note ok">
-      <h3>Optional per USB · ab Firmware 1.0.16</h3>
-      <p>Gib den WLAN-Namen im Installationsfenster manuell ein oder richte WLAN am Display ein. Änderungen an einem gespeicherten WLAN bestätigst du am Touchscreen.
-      Schließe danach den Installer und lass das USB-Kabel angeschlossen.</p>
-      <a class="btn p" href="setup.html" target="_blank" rel="noopener noreferrer">Bambuddy und MQTT einrichten ↗</a>
+    <span class="pill">Optional · ab Firmware 1.0.16</span>
+    <h3>Per USB einrichten</h3>
+    <p>Schließe den Installer. Lass das USB-Kabel angeschlossen.</p>
+    <div class="cta" style="margin-top:22px">
+      <a class="btn p" href="setup.html">WLAN &amp; Bambuddy einrichten →</a>
+      <a class="btn s" href="#5">Direkt zu „Fertig“</a>
     </div>
+  </section>
+
+  <section class="pane" data-step="4" role="tabpanel">
+    <span class="pill">Alternative zum USB-Setup</span>
     <div class="two">
       <div>
         <h3>Am Display einrichten</h3>
-        <p>Nach dem Neustart öffnest du die Einstellungen direkt am Touchscreen:</p>
         <ol>
-          <li><b>System → WLAN:</b> Netz auswählen, Passwort eingeben.</li>
-          <li><b>System → Einstellungen</b>, Bereich Bambuddy: Adresse deiner Instanz, API-Key und Drucker-ID.</li>
-          <li><b>Kamera-Token</b> (optional) für das Live-Bild vom Drucker.</li>
-          <li><b>MQTT</b> (empfohlen): Broker, Benutzer, Passwort und Topic <code>bambuddy/printers/&lt;Seriennummer&gt;/status</code>.</li>
+          <li><b>System → WLAN</b> öffnen und verbinden.</li>
+          <li>Unter <b>System → Einstellungen → Bambuddy</b> Adresse, API-Key und Drucker-ID eingeben.</li>
+          <li>Für das Livebild den Kamera-Token ergänzen.</li>
+          <li><b>MQTT</b> einrichten (empfohlen).</li>
         </ol>
-        <p class="note ok">Den API-Key legst du in Bambuddy unter <b>Settings → API Keys</b> an.</p>
+        <details><summary>API-Key und MQTT-Topic</summary>
+          <p>API-Key in Bambuddy unter <b>Settings → API Keys</b> erstellen.</p>
+          <p>Broker, Benutzer, Passwort und Topic eintragen. Ersetze den Platzhalter durch die Drucker-Seriennummer.</p>
+          <code>bambuddy/printers/&lt;Seriennummer&gt;/status</code>
+        </details>
       </div>
       <div class="shots">
         <img src="img/screen-system.png" alt="System-Ansicht mit WLAN und Einstellungen" loading="lazy">
@@ -89,18 +97,19 @@
     </div>
   </section>
 
-  <section class="pane" data-step="4" role="tabpanel">
+  <section class="pane" data-step="5" role="tabpanel">
     <div class="two">
       <div>
         <h3>Fertig 🎉</h3>
-        <p>Das Display verbindet sich und zeigt den Druckerstatus.</p>
-        <p style="margin-top:14px"><b>Spätere Updates</b> kommen drahtlos, die Einstellungen bleiben dabei erhalten:</p>
+        <p>Prüfe den Druckerstatus auf dem Display.</p>
+        <details><summary>Später per WLAN aktualisieren</summary>
         <ol>
           <li>Am Display <b>Einstellungen → Firmware → Web-Update</b> einschalten.</li>
           <li>Die angezeigte Adresse im Browser öffnen.</li>
           <li>Die <code>-update.bin</code> aus dem <a href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases/latest" style="color:var(--acc)">neuesten Release</a> hochladen.</li>
         </ol>
-        <p class="note">Solange Web-Update eingeschaltet ist, kann jeder im selben Netz das Display flashen. Danach wieder ausschalten.</p>
+        <p class="note"><b>Web-Update wieder ausschalten.</b> Sonst kann jeder im selben Netz Firmware hochladen.</p>
+        </details>
       </div>
       <div class="shots"><img src="img/screen-status.png" alt="Status-Ansicht nach der Einrichtung" loading="lazy"></div>
     </div>
@@ -119,7 +128,7 @@
 </div></footer>
 
 <script>
-const LAST = 4;
+const LAST = 5;
 const tabs = document.querySelectorAll('.stepper button');
 const panes = document.querySelectorAll('.pane');
 const prev = document.getElementById('prev');
@@ -137,6 +146,7 @@ function show(n) {
   panes.forEach(p => p.classList.toggle('act', +p.dataset.step === n));
   prev.style.visibility = n === 1 ? 'hidden' : 'visible';
   next.hidden = n === LAST;
+  next.textContent = n === 3 ? 'Am Display einrichten →' : n === 4 ? 'Fertig →' : 'Weiter →';
   home.hidden = n !== LAST;
   if (location.hash !== '#' + n) history.replaceState(null, '', '#' + n);
   return n;
