@@ -10,7 +10,8 @@
 #include "secrets.h"
 
 // NVS-Schluessel duerfen maximal 15 Zeichen lang sein
-static constexpr const char *NS = "bambuddy";
+static const char *NS = "bambuddy";
+static const char *ALT = "bb_usb";
 static constexpr const char *K_URL = "url";
 static constexpr const char *K_KEY = "key";
 static constexpr const char *K_PID = "pid";
@@ -143,6 +144,10 @@ static int load_or_seed_int(const char *key, int fallback)
 
 void bambuddy_config_load()
 {
+    if (prefs.begin("bb_active", false)) {
+        if (prefs.getBool("alt", false)) NS = ALT;
+        prefs.end();
+    }
     prefs.begin(NS, false);
 
     String url = load_or_seed(K_URL, BAMBUDDY_DEFAULT_URL);
@@ -166,12 +171,7 @@ void bambuddy_config_load()
     copy_str(cfg_mqtt_pass, sizeof(cfg_mqtt_pass), mpass.c_str());
     copy_str(cfg_mqtt_topic, sizeof(cfg_mqtt_topic), mtopic.c_str());
 
-    Serial.printf("[Bambuddy] Quelle=%s, %s, Drucker %d, API-Key %s\n",
-                  cfg_source_mqtt ? "MQTT" : "HTTP",
-                  cfg_url, cfg_printer_id, cfg_key[0] ? "gesetzt" : "FEHLT");
-    Serial.printf("[Bambuddy] MQTT %s:%d Benutzer '%s' Passwort %s Topic '%s'\n",
-                  cfg_mqtt_host, cfg_mqtt_port, cfg_mqtt_user,
-                  cfg_mqtt_pass[0] ? "gesetzt" : "FEHLT", cfg_mqtt_topic);
+
 }
 
 const char *bambuddy_base_url() { return effective_base_url(); }
@@ -301,4 +301,77 @@ const char *bambuddy_url(const char *path_fmt, ...)
     va_end(args);
 
     return url_buf;
+}
+
+// USB schreibt nur ins NVS. Laufende Netzwerk-Tasks behalten bis zum
+// Neustart ihre bisherigen Einstellungen.
+#include <ArduinoJson.h>
+
+const char *bambuddy_import(const char *json)
+{
+    JsonDocument doc;
+    if (deserializeJson(doc, json, DeserializationOption::NestingLimit(1)))
+        return "INVALID";
+    const bool mqtt = doc[K_SRC].as<bool>();
+    const int pid = doc[K_PID] | 0;
+    const int port = doc[K_MPORT] | 0;
+    if (!doc[K_SRC].is<bool>() || pid < 1 || port < 1 || port > 65535)
+        return "INVALID";
+
+    struct Field { const char *key; size_t capacity; bool required; };
+    const Field fields[] = {
+        {K_URL, sizeof(cfg_url), true}, {K_KEY, sizeof(cfg_key), false},
+        {K_CAM, sizeof(cfg_cam), false}, {K_MHOST, sizeof(cfg_mqtt_host), mqtt},
+        {K_MUSER, sizeof(cfg_mqtt_user), false}, {K_MPASS, sizeof(cfg_mqtt_pass), false},
+        {K_MTOPIC, sizeof(cfg_mqtt_topic), mqtt}
+    };
+    for (auto f : fields) {
+        JsonString s = doc[f.key].as<JsonString>();
+        if (s.isNull() || s.size() >= f.capacity || (f.required && !s.size())
+            || strlen(s.c_str()) != s.size() || strpbrk(s.c_str(), "\r\n"))
+            return "INVALID";
+    }
+    const char *url = doc[K_URL];
+    if (strncmp(url, "http://", 7) && strncmp(url, "https://", 8)) return "INVALID";
+
+    if (strpbrk(url, "@?# \t") || !strstr(url, "://")[3]) return "INVALID";
+    char normalized[sizeof(cfg_url)];
+    copy_trimmed_url(normalized, sizeof(normalized), url);
+    if (!strstr(normalized, "://") || strstr(normalized, "://")[3] == '/') return "INVALID";
+    const bool sameServer = !strcmp(normalized, cfg_url);
+    const bool sameBroker = !strcmp(doc[K_MHOST].as<const char *>(), cfg_mqtt_host)
+        && port == cfg_mqtt_port && !strcmp(doc[K_MUSER].as<const char *>(), cfg_mqtt_user);
+    if (!*doc[K_KEY].as<const char *>()) {
+        if (!sameServer || !*cfg_key) return "KEY";
+        doc[K_KEY] = cfg_key;
+    }
+    if (sameServer && !*doc[K_CAM].as<const char *>()) doc[K_CAM] = cfg_cam;
+    if (!mqtt) {
+        doc[K_MHOST] = cfg_mqtt_host;
+        doc[K_MUSER] = cfg_mqtt_user;
+        doc[K_MTOPIC] = cfg_mqtt_topic;
+        doc[K_MPASS] = cfg_mqtt_pass;
+    } else if (sameBroker && !*doc[K_MPASS].as<const char *>()) {
+        doc[K_MPASS] = cfg_mqtt_pass;
+    }
+    if (doc.overflowed()) return "STORAGE";
+
+    // Erst nach vollstaendigem Schreiben die aktive Bank umschalten.
+    const bool alt = NS != ALT;
+    Preferences staging;
+    if (!staging.begin(alt ? ALT : "bambuddy", false)) return "STORAGE";
+    bool ok = staging.clear();
+    for (auto f : fields) {
+        const char *value = doc[f.key];
+        staging.putString(f.key, value);
+        ok = ok && staging.isKey(f.key) && staging.getString(f.key) == value;
+    }
+    ok = ok && staging.putInt(K_PID, pid)
+        && staging.putInt(K_MPORT, mqtt ? port : cfg_mqtt_port)
+        && staging.putBool(K_SRC, mqtt);
+    staging.end();
+    if (!ok || !staging.begin("bb_active", false)) return "STORAGE";
+    ok = staging.putBool("alt", alt);
+    staging.end();
+    return ok ? "SAVED" : "STORAGE";
 }

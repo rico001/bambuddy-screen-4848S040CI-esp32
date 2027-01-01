@@ -91,14 +91,14 @@ jobs:
           # Dieselbe Kennung zeigt die Statusseite des Displays.
           build_id="$(dd if="$build/firmware.bin" bs=1 skip=176 count=8 2>/dev/null | xxd -p)"
           {
-            echo "Firmware **$FW**, getestet gegen Bambuddy **v$BB**."
+            echo "Firmware **$FW**, Bambuddy-Zielversion **v$BB**."
             echo
             echo "| Datei | Wofür |"
             echo "|---|---|"
             echo "| \`bambuddy-display-v${FW}-update.bin\` | Update eines laufenden Displays über dessen Web-Update-Seite |"
             echo "| \`bambuddy-display-v${FW}-full.bin\` | Erster Flash per USB, ab Adresse \`0x0\` |"
             echo
-            echo "Ohne Zugangsdaten gebaut: WLAN, Bambuddy-Adresse, API-Key und MQTT werden am Gerät eingerichtet."
+            echo "Ohne Zugangsdaten gebaut: Einrichtung am Touchscreen oder optional per USB. Die neue USB-Einrichtung ist noch nicht auf echter Hardware verifiziert."
             echo "Build-Kennung: \`$build_id\`"
             echo
             echo "SHA-256:"

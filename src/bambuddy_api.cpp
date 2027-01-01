@@ -1,6 +1,7 @@
 #include "bambuddy_api.h"
 
 #include <Arduino.h>
+#include <atomic>
 #include <ArduinoJson.h>
 #include <esp_heap_caps.h>
 #include <lvgl.h>
@@ -134,6 +135,51 @@ static void add_ams_filter(JsonDocument &filter)
 }
 
 // Holt den Druckerstatus und schreibt ihn in den geteilten Zustand.
+static std::atomic<bool> probe_requested{false};
+
+void bambuddy_usb_probe()
+{
+    probe_requested.store(true);
+}
+
+// Getrennter Test, damit ein HTTP-Fehler den MQTT-Status nicht ersetzt.
+static const char *probe_printer()
+{
+    if (!bambuddy_config_complete()) return "CONFIG";
+    BambuddyHttp &session = bambuddy_http_shared();
+    if (!session.begin(bambuddy_url("/printers/%d/status", bambuddy_printer_id()), true))
+        return "SERVER";
+    HTTPClient &http = session.http();
+    int code = http.GET();
+    const char *result = "SERVER";
+    if (code == 401 || code == 403) result = "AUTH";
+    if (code == 404) result = "MISSING";
+    if (code == 200) {
+        JsonDocument filter, doc;
+        filter["connected"] = true;
+        if (!deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter))
+            && doc["connected"].is<bool>())
+            result = doc["connected"].as<bool>() ? "OK" : "OFFLINE";
+        else result = "FORMAT";
+    }
+    session.end(false);
+    return result;
+}
+
+static void probe_connections()
+{
+    if (!WiFi.isConnected()) {
+        Serial.println("\nBB1 TEST WIFI");
+        return;
+    }
+    const char *printer = probe_printer();
+    const char *camera = !*bambuddy_cam_token() ? "SKIP" :
+        (bambuddy_camera_probe() ? "OK" : "FAIL");
+    const char *mqtt = !bambuddy_source_mqtt() ? "SKIP" :
+        (bambuddy_api_link() == BB_LINK_OK ? "OK" : "FAIL");
+    Serial.printf("\nBB1 TEST ONLINE %s %s %s\n", printer, mqtt, camera);
+}
+
 static void poll_status()
 {
     if (WiFi.status() != WL_CONNECTED) {
@@ -416,6 +462,7 @@ static void api_task(void *)
                           (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
                           (unsigned)uxTaskGetStackHighWaterMark(nullptr));
         }
+        if (probe_requested.exchange(false)) probe_connections();
         const bool use_mqtt = bambuddy_source_mqtt();
 
         uint32_t wait_ms;
@@ -511,8 +558,13 @@ static void api_task(void *)
         // herein, wird er ausgefuehrt und direkt danach der Status neu
         // geholt — sonst haengt die Anzeige dem Knopfdruck hinterher.
         command_request_t cmd;
-        if (cmd_queue && xQueueReceive(cmd_queue, &cmd, pdMS_TO_TICKS(wait_ms)) == pdTRUE) {
-            execute_command(cmd);
+        while (cmd_queue && wait_ms && !probe_requested.load()) {
+            const uint32_t slice = min(wait_ms, uint32_t(500));
+            if (xQueueReceive(cmd_queue, &cmd, pdMS_TO_TICKS(slice)) == pdTRUE) {
+                execute_command(cmd);
+                break;
+            }
+            wait_ms -= slice;
         }
     }
 }

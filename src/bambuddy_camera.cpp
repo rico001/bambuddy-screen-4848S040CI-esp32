@@ -114,7 +114,7 @@ static int fetch_snapshot()
     const int code = http.GET();
     if (code != 200) {
         cam_session.end(false);
-        return code;
+        return code > 0 ? -code : code;
     }
 
     const int len = http.getSize();
@@ -237,4 +237,13 @@ bool bambuddy_camera_has_frame()
 const char *bambuddy_camera_error()
 {
     return last_error;
+}
+
+// Nur im Netzwerk-Task. Kein Bild und kein Token gehen ueber USB.
+bool bambuddy_camera_probe()
+{
+    if (!ensure_buffers()) return false;
+    const int size = fetch_snapshot();
+    return size >= 4 && jpeg_buf[0] == 0xff && jpeg_buf[1] == 0xd8
+        && jpeg_buf[size-2] == 0xff && jpeg_buf[size-1] == 0xd9;
 }

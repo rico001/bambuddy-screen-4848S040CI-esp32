@@ -139,17 +139,38 @@ static void schedule_retry();
 // Credential-Speicher (NVS)
 // ============================================================
 
-static void save_credentials(const char *ssid, const char *pw)
+struct WifiCredentials {
+    char ssid[SSID_LEN];
+    char password[PW_LEN];
+};
+
+static bool save_credentials(const char *ssid, const char *pw)
 {
-    prefs.begin("wifi", false);
-    prefs.putString("ssid", ssid);
-    prefs.putString("pw", pw);
+    WifiCredentials data{};
+    strlcpy(data.ssid, ssid, sizeof(data.ssid));
+    strlcpy(data.password, pw, sizeof(data.password));
+    if (!prefs.begin("wifi", false)) return false;
+    WifiCredentials previous{};
+    bool ok = prefs.getBytesLength("pair") == sizeof(data)
+        && prefs.getBytes("pair", &previous, sizeof(previous)) == sizeof(previous)
+        && !memcmp(&previous, &data, sizeof(data));
+    if (!ok) ok = prefs.putBytes("pair", &data, sizeof(data)) == sizeof(data);
     prefs.end();
+    return ok;
 }
 
 static bool load_credentials(char *ssid, size_t ssid_len, char *pw, size_t pw_len)
 {
     prefs.begin("wifi", false);
+    WifiCredentials data{};
+    if (prefs.getBytesLength("pair") == sizeof(data)
+        && prefs.getBytes("pair", &data, sizeof(data)) == sizeof(data)) {
+        data.ssid[SSID_LEN - 1] = data.password[PW_LEN - 1] = 0;
+        strlcpy(ssid, data.ssid, ssid_len);
+        strlcpy(pw, data.password, pw_len);
+        prefs.end();
+        return *ssid;
+    }
 
     // Startwert aus secrets.h, aber nur solange ueberhaupt kein Eintrag
     // existiert. Ein leerer, aber vorhandener Eintrag bleibt leer — sonst
@@ -413,7 +434,11 @@ static void check_connection_cb(lv_timer_t *)
         stop_action_timers();
         retry_attempt = 0;
         auto_reconnect_enabled = true;
-        save_credentials(selected_ssid, pending_password);
+        if (!save_credentials(selected_ssid, pending_password)) {
+            connect_is_auto = false;
+            connect_failed("Speicherfehler");
+            return;
+        }
         Serial.printf("[WiFi] verbunden mit '%s', IP %s\n",
                       selected_ssid, WiFi.localIP().toString().c_str());
         enter_state(WS_CONNECTED);
@@ -1136,3 +1161,25 @@ void wifi_screen_destroy()
 }
 
 
+
+bool wifi_usb_connect(const char *ssid, const char *password)
+{
+    if (state == WS_SCANNING || !*ssid || strlen(ssid) >= sizeof(selected_ssid)
+        || strlen(password) >= sizeof(pending_password)) return false;
+    strlcpy(selected_ssid, ssid, sizeof(selected_ssid));
+    strlcpy(pending_password, password, sizeof(pending_password));
+    start_connect(false);
+    return true;
+}
+
+int wifi_usb_state()
+{
+    if (state == WS_CONNECTED && WiFi.isConnected()) return 4;
+    return state == WS_CONNECTING ? 3 : 2;
+}
+
+bool wifi_has_credentials()
+{
+    char ssid[SSID_LEN], password[PW_LEN];
+    return load_credentials(ssid, sizeof(ssid), password, sizeof(password));
+}

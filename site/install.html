@@ -9,7 +9,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installieren – Bambuddy Screen</title>
-<meta name="description" content="Bambuddy-Screen-Firmware in vier Schritten im Browser installieren und am Display einrichten.">
+<meta name="description" content="Bambuddy-Screen-Firmware in vier Schritten im Browser installieren und am Display oder per USB einrichten.">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
@@ -29,7 +29,7 @@
 <main class="guide"><div class="wrap">
   <div class="eyebrow">Installationsanleitung</div>
   <h2>Bambuddy Screen installieren</h2>
-  <p class="sub">Firmware {{FW}}, ohne Zugangsdaten gebaut. WLAN und Bambuddy richtest du danach direkt am Touchscreen ein.</p>
+  <p class="sub">Firmware {{FW}}, ohne Zugangsdaten gebaut. Richte WLAN und Bambuddy am Touchscreen oder ab Version 1.0.16 per USB ein.</p>
 
   <div class="stepper" role="tablist">
     <button role="tab" data-step="1"><i>1</i><span>Anschließen</span></button>
@@ -64,13 +64,19 @@
   </section>
 
   <section class="pane" data-step="3" role="tabpanel">
+    <div class="note ok">
+      <h3>Optional per USB · ab Firmware 1.0.16</h3>
+      <p>Gib den WLAN-Namen im Installationsfenster manuell ein oder richte WLAN am Display ein. Änderungen an einem gespeicherten WLAN bestätigst du am Touchscreen.
+      Schließe danach den Installer und lass das USB-Kabel angeschlossen.</p>
+      <a class="btn p" href="setup.html" target="_blank" rel="noopener noreferrer">Bambuddy und MQTT einrichten ↗</a>
+    </div>
     <div class="two">
       <div>
         <h3>Am Display einrichten</h3>
         <p>Nach dem Neustart öffnest du die Einstellungen direkt am Touchscreen:</p>
         <ol>
           <li><b>System → WLAN:</b> Netz auswählen, Passwort eingeben.</li>
-          <li><b>System → Einstellungen</b>, Bereich Bambuddy: Adresse deiner Instanz (z. B. <code>http://192.168.1.20:8000</code>), API-Key und Drucker-ID.</li>
+          <li><b>System → Einstellungen</b>, Bereich Bambuddy: Adresse deiner Instanz, API-Key und Drucker-ID.</li>
           <li><b>Kamera-Token</b> (optional) für das Live-Bild vom Drucker.</li>
           <li><b>MQTT</b> (empfohlen): Broker, Benutzer, Passwort und Topic <code>bambuddy/printers/&lt;Seriennummer&gt;/status</code>.</li>
         </ol>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+<title>USB-Einrichtung · Bambuddy Screen</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="setup.js"></script>
+<main class="usb wrap">
+  <a href="install.html#3">← Zur Anleitung</a>
+  <h1>Einrichten per USB</h1>
+  <p>Ab Firmware 1.0.16, auch ohne erneutes Flashen. Schließe zuerst das Installationsfenster und den seriellen Monitor. Wähle anschließend den USB-Anschluss deines Displays.</p>
+  <form autocomplete="off">
+    <fieldset>
+      <legend>Bambuddy</legend>
+      <label>Serveradresse mit http:// oder https://<input name="url" type="url" pattern="https?://.+" maxlength="128" required></label>
+      <label>API-Key (bei Ersteinrichtung erforderlich)<input name="key" type="password" maxlength="96"></label>
+      <label>Drucker-ID<input name="pid" type="number" min="1" max="2147483647" required></label>
+      <label>Kamera-Token (optional)<input name="cam" type="password" maxlength="96"></label>
+    </fieldset>
+    <label><input name="src" type="checkbox" checked> MQTT für den Druckstatus verwenden (empfohlen)</label>
+    <fieldset id="broker">
+      <legend>MQTT</legend>
+      <label>Broker<input name="mhost" maxlength="64" required></label>
+      <label>Port<input name="mport" type="number" min="1" max="65535" value="1883" required></label>
+      <label>Benutzer (optional)<input name="muser" maxlength="32"></label>
+      <label>Passwort (optional)<input name="mpass" type="password" maxlength="64"></label>
+      <label>Status-Topic<input name="mtopic" maxlength="128" required placeholder="bambuddy/printers/&lt;Seriennummer&gt;/status"></label>
+    </fieldset>
+    <p>Die Seite überträgt die Werte direkt per USB. Leere Felder für API-Key und Kamera-Token behalten die gespeicherten Werte bei gleicher Serveradresse. Das MQTT-Passwort bleibt bei gleichem Broker, Port und Benutzer erhalten. Bei einem Wechsel gib die Zugangsdaten neu ein.</p>
+    <p>Bestätige die Änderung innerhalb von 30 Sekunden am Display. Warte nach dem Neustart auf die WLAN-Verbindung und starte dann den Test.</p>
+    <button class="btn p" disabled>USB auswählen und speichern</button>
+    <button class="btn s" type="button" id="test" disabled>Verbindung prüfen</button>
+    <p>Der Test verwendet die auf dem Display gespeicherten Einstellungen und ruft bei hinterlegtem Kamera-Token ein Bild ab. Das Bild bleibt auf dem Gerät.</p>
+    <output role="status">Bitte JavaScript aktivieren.</output>
+  </form>
+</main>
+</html>

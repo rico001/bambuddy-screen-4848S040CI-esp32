@@ -11,3 +11,7 @@ void wifi_screen_create(lv_obj_t *parent);
 void wifi_screen_destroy();
 
 
+
+bool wifi_usb_connect(const char *ssid, const char *password);
+int wifi_usb_state();
+bool wifi_has_credentials();

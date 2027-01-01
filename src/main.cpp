@@ -180,6 +180,7 @@ static void log_memory(const char *stage)
 
 void setup()
 {
+    Serial.setRxBufferSize(1536);
     Serial.begin(115200);
     delay(200); // kurz warten, sonst verschluckt der Monitor die erste Zeile
 
@@ -264,6 +265,8 @@ void setup()
     esp_task_wdt_add(nullptr);
 }
 
+void serial_config_poll();
+
 void loop()
 {
     auto const now = millis();
@@ -279,6 +282,7 @@ void loop()
     // waehlt und gleich danach ein Bild abruft, soll die neue sehen.
     ui_nav_poll();
     screenshot_poll();
+    serial_config_poll();
     esp_task_wdt_reset();
 
     // Gibt dem WiFi/TCP-Task auf Core 0 CPU-Zeit — ohne yield kann der

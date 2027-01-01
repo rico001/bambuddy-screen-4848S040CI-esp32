@@ -152,3 +152,5 @@ const char *bambuddy_api_start_blocked_reason();
 // millis() des letzten Task-Durchlaufs. Bleibt der Wert stehen, haengt oder
 // starb der Hintergrund-Task — dann darf die UI nicht das WLAN beschuldigen.
 uint32_t bambuddy_api_heartbeat();
+
+void bambuddy_usb_probe();

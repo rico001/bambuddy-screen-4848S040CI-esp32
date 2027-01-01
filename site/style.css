@@ -121,3 +121,16 @@ footer a:hover{color:var(--fg)}
   .teaser{grid-template-columns:1fr}
   .pane{padding:22px}
 }
+
+.usb{max-width:760px;padding-block:40px}
+.usb h1{font-size:clamp(28px,5vw,40px);margin-top:24px}
+.usb p,.usb a{color:var(--mut)}
+.usb fieldset{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);min-width:0}
+.usb legend{padding:0 8px;font-size:20px;font-weight:650}
+.usb label,.usb output{display:block;margin:12px 0}
+.usb input:not([type=checkbox]){width:100%;margin-top:5px;padding:10px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px}
+.usb input{accent-color:var(--acc)}
+.usb button{margin-top:20px}
+.usb button:disabled{opacity:.55}
+.usb output{color:var(--warn);white-space:pre-line}
+.usb output.ok{color:var(--ok)}

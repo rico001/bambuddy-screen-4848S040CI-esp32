@@ -28,3 +28,5 @@ bool bambuddy_camera_has_frame();
 
 // Fehlertext zum letzten Versuch ("" wenn alles lief).
 const char *bambuddy_camera_error();
+
+bool bambuddy_camera_probe();
