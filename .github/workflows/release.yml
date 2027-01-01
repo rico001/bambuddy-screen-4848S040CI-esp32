@@ -116,3 +116,14 @@ jobs:
           generate_release_notes: true
           make_latest: true
           files: dist/*.bin
+
+  # Web-Installer auf die neue Firmware umstellen. Ein vom GITHUB_TOKEN
+  # angelegtes Release loest selbst keine weiteren Workflows aus, deshalb
+  # direkt aufrufen.
+  pages:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

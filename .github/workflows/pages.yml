@@ -1,0 +1,94 @@
+# Veroeffentlicht site/ auf GitHub Pages, samt Web-Installer.
+#
+# ESP Web Tools laedt die Firmware per fetch() im Browser. Release-Dateien
+# auf github.com schicken keine CORS-Header, deshalb wird die -full.bin des
+# neuesten Releases hier mit auf die Seite gelegt (firmware/) und
+# manifest.json dazu geschrieben.
+#
+# Laeuft nach jedem Release (aufgerufen von release.yml), bei Aenderungen an
+# site/ oder den Bildern auf main und von Hand (Actions -> Pages -> Run
+# workflow). Einmalig noetig: Settings -> Pages -> Source "GitHub Actions".
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/screen-*.png"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Seite zusammenstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site/img _site/firmware
+          cp -R site/. _site/
+          cp docs/screen-*.png _site/img/
+
+          # Neuestes Release mit Web-Installer-Datei. Nur die oeffentlich
+          # gebaute -full.bin aus dem Release, nie eine lokale Datei.
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+          if [[ ! "$tag" =~ ^FW_v([^_]+)_for_bambuddy_v(.+)$ ]]; then
+            echo "::error::Neuestes Release '$tag' hat nicht die Form FW_v<version>_for_bambuddy_v<version>"
+            exit 1
+          fi
+          fw="${BASH_REMATCH[1]}"
+          bb="${BASH_REMATCH[2]}"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern "bambuddy-display-v${fw}-full.bin" --dir _site/firmware
+          bin="firmware/bambuddy-display-v${fw}-full.bin"
+          test -s "_site/$bin"
+
+          cat > _site/manifest.json <<EOF
+          {
+            "name": "Bambuddy Screen",
+            "version": "${fw}",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "parts": [{ "path": "${bin}", "offset": 0 }]
+              }
+            ]
+          }
+          EOF
+
+          sed -i "s/{{FW}}/${fw}/g; s/{{BB}}/${bb}/g" _site/index.html
+          if grep -q '{{' _site/index.html; then
+            echo "::error::Platzhalter in index.html nicht ersetzt"
+            exit 1
+          fi
+          touch _site/.nojekyll
+          echo "Firmware $fw (Bambuddy $bb)"
+          find _site -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

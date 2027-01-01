@@ -326,6 +326,11 @@ publishes the release with two files:
 | `bambuddy-display-v<version>-update.bin` | Update a running display via its web update page |
 | `bambuddy-display-v<version>-full.bin` | First flash over USB, at address `0x0` |
 
+After the release, `.github/workflows/pages.yml` republishes the web
+installer on GitHub Pages (`site/`) with the new `-full.bin`, so anyone can
+flash the board from Chrome or Edge without PlatformIO. One-time setup:
+*Settings → Pages → Source: GitHub Actions*.
+
 Wi-Fi, Bambuddy URL, API key and MQTT are then set up on the device. The
 local build in `firmware-build/` contains your `include/secrets.h` defaults
 and never leaves your machine. Keep `secrets.example.h` free of real or

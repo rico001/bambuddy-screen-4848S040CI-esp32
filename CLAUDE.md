@@ -406,7 +406,10 @@ der Parser ein neues Feld aus, muss es dort mit in den Filter.
   pushen, dann flashen, sonst entsteht kein Release. Der Tag startet
   `.github/workflows/release.yml`: Sie baut mit `secrets.example.h` (ohne
   Zugangsdaten) und hängt `…-update.bin` (Web-Update) und `…-full.bin`
-  (erster Flash ab `0x0`) ans Release.
+  (erster Flash ab `0x0`) ans Release. Danach ruft sie `pages.yml` auf:
+  Die Seite aus `site/` geht mit der neuen `-full.bin` und einem
+  `manifest.json` für ESP Web Tools auf GitHub Pages (Web-Installer).
+  Bilder in `site/img/` vorher von EXIF befreien.
 - **Nie eine lokal gebaute `.bin` veröffentlichen** — sie enthält die Werte
   aus `include/secrets.h` (WLAN, API-Key, MQTT). Und `secrets.example.h`
   muss leer bleiben: Jeder Wert dort wird Startwert der öffentlichen
