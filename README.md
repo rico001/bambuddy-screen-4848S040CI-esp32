@@ -14,6 +14,10 @@ This project brings Bambuddy directly to a 4.0" ESP32 touch display: printer sta
 
 ESP32-S3 touchscreen companion for **Bambuddy** and **Bambu Lab** printers, built with **LVGL** and **PlatformIO**.
 
+> **⚡ Install from your browser — no PlatformIO needed:**
+> **[rico001.github.io/bambuddy-screen-4848S040CI-esp32](https://rico001.github.io/bambuddy-screen-4848S040CI-esp32/install.html)**
+> (Chrome or Edge on a computer, USB-C data cable)
+
 **Powered by Bambuddy**
 
 <p>
@@ -123,6 +127,11 @@ You need:
 - a **USB-C data cable** — a charge-only cable has no data wires and the
   board will never show up as a serial port
 - a running **Bambuddy** instance
+
+The quickest way is the **[web installer](https://rico001.github.io/bambuddy-screen-4848S040CI-esp32/install.html)**:
+it flashes the latest release straight from Chrome or Edge, then you set up
+Wi-Fi and Bambuddy on the device. The steps below are for building the
+firmware yourself.
 
 ### 2. Install PlatformIO Core
 

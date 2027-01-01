@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
-  Startseite auf GitHub Pages. Wird von .github/workflows/pages.yml
-  ausgeliefert; dort werden auch {{FW}} und {{BB}} ersetzt, manifest.json
+  Startseite auf GitHub Pages, die Anleitung steht in install.html. Beide
+  liefert .github/workflows/pages.yml aus; dort werden {{FW}} und {{BB}}
+  in allen .html ersetzt, manifest.json
   geschrieben und die -full.bin des neuesten Releases nach firmware/ gelegt.
   Die Bilder unter img/screen-*.png kopiert der Workflow aus docs/.
 -->
@@ -11,91 +12,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bambuddy Screen – Touchdisplay für Bambuddy im Browser installieren</title>
 <meta name="description" content="4-Zoll-Touchdisplay (ESP32-4848S040) für eine selbst gehostete Bambuddy-Instanz. Firmware direkt im Browser installieren.">
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
-<style>
-:root{--bg:#0f1115;--bg2:#15181e;--card:#1b1f27;--line:#2a303b;--fg:#e8ecf1;--mut:#9aa4b2;--acc:#14a098;--acc2:#ff7a1a;--ok:#3ecf6e;--warn:#f3c04b}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--fg);font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
-a{color:inherit;text-decoration:none}
-code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:#0c0e12;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
-nav .wrap{display:flex;align-items:center;height:68px}
-nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(15,17,21,.9);backdrop-filter:blur(8px);z-index:5}
-.logo{font-weight:700;font-size:19px;display:flex;align-items:center;gap:10px}
-.logo i{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--acc),#0d6f69)}
-nav .links{margin-left:auto;display:flex;gap:28px;color:var(--mut);font-size:15px;align-items:center}
-nav .links a:hover{color:var(--fg)}
-nav .gh{border:1px solid var(--line);padding:7px 13px;border-radius:8px;color:var(--fg)}
-.hero{background:radial-gradient(900px 420px at 80% 10%,rgba(20,160,152,.18),transparent)}
-.hero .wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;padding-top:72px;padding-bottom:72px;align-items:center}
-.pill{display:inline-block;background:rgba(20,160,152,.14);color:#5fd6cf;border:1px solid rgba(20,160,152,.35);padding:5px 12px;border-radius:99px;font-size:13px;margin-bottom:22px}
-h1{font-size:52px;line-height:1.06;letter-spacing:-1.5px;margin-bottom:20px}
-h1 em{font-style:normal;color:var(--acc)}
-.lead{font-size:19px;color:var(--mut);margin-bottom:32px;max-width:520px}
-.cta{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.btn{padding:14px 22px;border-radius:10px;font-weight:600;font-size:16px;display:inline-flex;gap:10px;align-items:center;border:1px solid transparent;cursor:pointer;font-family:inherit}
-.btn.p{background:var(--acc);color:#fff;box-shadow:0 8px 24px rgba(20,160,152,.35)}
-.btn.p:hover{background:#17b3aa}
-.btn.s{border-color:var(--line);color:var(--fg);background:transparent}
-.btn.s:hover{border-color:#3b4350}
-.meta{color:var(--mut);font-size:13.5px;display:flex;gap:18px;flex-wrap:wrap}
-.meta span::before{content:"✓ ";color:var(--ok)}
-.hero img{width:100%;height:auto;display:block;border-radius:16px;border:1px solid var(--line);box-shadow:0 30px 60px rgba(0,0,0,.5)}
-section{padding:72px 0}
-.alt{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.eyebrow{color:var(--acc);font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px}
-h2{font-size:34px;letter-spacing:-.8px;margin-bottom:12px;line-height:1.15}
-.sub{color:var(--mut);font-size:17px;margin-bottom:36px;max-width:660px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.feat img{width:100%;display:block;aspect-ratio:1;object-fit:cover;border-bottom:1px solid var(--line)}
-.feat div{padding:16px 18px}
-.feat h3{font-size:17px;margin-bottom:4px}
-.feat p{color:var(--mut);font-size:14px}
-.req{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.req>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.req b{display:block;font-size:26px;margin-bottom:10px}
-.req h4{font-size:15.5px;margin-bottom:4px}
-.req p{color:var(--mut);font-size:13.5px}
-.shops{display:flex;gap:8px;margin-top:12px}
-.shop{font-size:12.5px;padding:5px 10px;border-radius:6px;border:1px solid var(--acc2);color:#ffb27a}
-.shop:hover{background:rgba(255,122,26,.12)}
-.steps{display:grid;gap:18px}
-.step{display:grid;grid-template-columns:56px 1fr;gap:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
-.num{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:18px;display:grid;place-items:center}
-.step h3{font-size:20px;margin-bottom:6px}
-.step p,.step li{color:var(--mut);font-size:15px}
-.step ul,.step ol{margin:10px 0 0 20px;display:grid;gap:6px}
-.step b{color:var(--fg)}
-.two{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:start}
-.shots{display:flex;gap:12px;flex-wrap:wrap}
-.shots img{width:200px;border-radius:10px;border:5px solid #2b2f36}
-.install{margin-top:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.note{margin-top:14px;font-size:14px;color:var(--mut);background:#12151a;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:10px 14px}
-.note.ok{border-left-color:var(--ok)}
-.unsupported{display:block;color:#ffb27a;font-size:15px}
-.faq{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.q h4{font-size:16px;margin-bottom:8px}
-.q p{color:var(--mut);font-size:14px}
-footer .wrap{padding-top:28px;padding-bottom:28px;color:var(--mut);font-size:13.5px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-footer a:hover{color:var(--fg)}
-@media (max-width:900px){
-  .hero .wrap,.two{grid-template-columns:1fr}
-  .grid{grid-template-columns:1fr 1fr}
-  .req{grid-template-columns:1fr 1fr}
-  .faq{grid-template-columns:1fr}
-  nav .links a:not(.gh){display:none}
-  h1{font-size:40px}
-}
-@media (max-width:560px){
-  .wrap{padding:0 18px}
-  .grid,.req{grid-template-columns:1fr}
-  .step{grid-template-columns:1fr}
-  .shots img{width:46%}
-}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -104,7 +21,7 @@ footer a:hover{color:var(--fg)}
   <div class="links">
     <a href="#funktionen">Funktionen</a>
     <a href="#voraussetzungen">Voraussetzungen</a>
-    <a href="#installieren">Installieren</a>
+    <a href="install.html">Installieren</a>
     <a href="#faq">FAQ</a>
     <a class="gh" href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32">★ GitHub</a>
   </div>
@@ -116,7 +33,7 @@ footer a:hover{color:var(--fg)}
     <h1>Dein Bambu-Drucker.<br><em>Immer im Blick.</em></h1>
     <p class="lead">Ein 4-Zoll-Touchdisplay für deine selbst gehostete Bambuddy-Instanz. Status, AMS, Warteschlange, Archiv, Kamera und Steckdose, direkt neben dem Drucker, ohne App und ohne Cloud.</p>
     <div class="cta">
-      <a class="btn p" href="#installieren">⚡ Jetzt im Browser installieren</a>
+      <a class="btn p" href="install.html">⚡ Jetzt im Browser installieren</a>
       <a class="btn s" href="#voraussetzungen">Was brauche ich?</a>
     </div>
     <div class="meta"><span>Kein Tool nötig</span><span>Chrome oder Edge</span><span>Open Source</span></div>
@@ -145,7 +62,7 @@ footer a:hover{color:var(--fg)}
   <div class="req">
     <div><b>🖥️</b><h4>Sunton ESP32-4848S040</h4><p>4" 480×480 Touch, ESP32-S3, 16 MB Flash, ca. 25–35 €</p>
       <!-- Kauflinks ohne Tracking-/Affiliate-Parameter -->
-      <div class="shops"><a class="shop" href="https://de.aliexpress.com/item/1005008214872438.html" target="_blank" rel="noopener">AliExpress ↗</a><a class="shop" href="https://de.aliexpress.com/item/1005009384274904.html" target="_blank" rel="noopener">AliExpress (2. Anbieter) ↗</a></div></div>
+      <div class="shops"><a class="shop" href="https://de.aliexpress.com/item/1005008214872438.html" target="_blank" rel="noopener">AliExpress 1 ↗</a><a class="shop" href="https://de.aliexpress.com/item/1005009384274904.html" target="_blank" rel="noopener">AliExpress 2 ↗</a></div></div>
     <div><b>🔌</b><h4>USB-C-Datenkabel</h4><p>Reine Ladekabel haben keine Datenleitungen, das Display taucht dann nie auf.</p></div>
     <div><b>🌐</b><h4>Chrome oder Edge</h4><p>Am Rechner, wegen Web Serial. Safari, Firefox und Handys können es nicht.</p></div>
     <div><b>🐢</b><h4>Bambuddy</h4><p>Eine laufende Instanz mit API-Key und, empfohlen, ein MQTT-Broker.</p></div>
@@ -155,52 +72,14 @@ footer a:hover{color:var(--fg)}
 <section id="installieren"><div class="wrap">
   <div class="eyebrow">Installieren</div>
   <h2>In vier Schritten zum fertigen Display</h2>
-  <p class="sub">Die Firmware enthält keine Zugangsdaten. WLAN und Bambuddy richtest du danach direkt am Touchscreen ein.</p>
-
-  <div class="steps">
-    <div class="step"><div class="num">1</div><div>
-      <h3>Display anschließen</h3>
-      <p>Das Display per USB-C-Datenkabel mit dem Rechner verbinden. Es startet sofort, egal was gerade darauf läuft.</p>
-    </div></div>
-
-    <div class="step"><div class="num">2</div><div>
-      <h3>Firmware installieren</h3>
-      <p>Auf den Knopf klicken, im Fenster des Browsers den seriellen Anschluss wählen (meist <b>USB Serial</b> oder <b>CH340</b>) und <b>Installieren</b> bestätigen. Das dauert etwa eine Minute.</p>
-      <div class="install">
-        <esp-web-install-button manifest="manifest.json">
-          <button slot="activate" class="btn p">⚡ Firmware {{FW}} installieren</button>
-          <span slot="unsupported" class="unsupported">Dein Browser kann keine USB-Geräte ansprechen. Bitte Chrome oder Edge am Rechner verwenden.</span>
-          <span slot="not-allowed" class="unsupported">Die Installation funktioniert nur über https.</span>
-        </esp-web-install-button>
-        <a class="btn s" href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases/latest">Release ansehen</a>
-      </div>
-      <p class="note">Beim ersten Mal <b>„Gerät löschen“</b> anhaken. Dabei geht alles verloren, was vorher auf dem Display war.</p>
-      <p class="note">Wird kein Anschluss angezeigt: anderes Kabel probieren. Hilft das nicht, <b>BOOT</b> gedrückt halten, kurz <b>RESET</b> drücken und BOOT loslassen. Unter Windows braucht es eventuell den CH340-Treiber.</p>
-    </div></div>
-
-    <div class="step"><div class="num">3</div><div class="two">
-      <div>
-        <h3>Am Display einrichten</h3>
-        <p>Nach dem Neustart öffnest du die Einstellungen direkt am Touchscreen:</p>
-        <ol>
-          <li><b>System → WLAN:</b> Netz auswählen, Passwort eingeben.</li>
-          <li><b>System → Einstellungen</b>, Bereich Bambuddy: Adresse deiner Instanz (z. B. <code>http://192.168.1.20:8000</code>), API-Key und Drucker-ID.</li>
-          <li><b>Kamera-Token</b> (optional) für das Live-Bild vom Drucker.</li>
-          <li><b>MQTT</b> (empfohlen): Broker, Benutzer, Passwort und Topic <code>bambuddy/printers/&lt;Seriennummer&gt;/status</code>.</li>
-        </ol>
-        <p class="note ok">Den API-Key legst du in Bambuddy unter <b>Settings → API Keys</b> an.</p>
-      </div>
-      <div class="shots">
-        <img src="img/screen-system.png" alt="System-Ansicht mit WLAN und Einstellungen" loading="lazy">
-        <img src="img/screen-einstellungen.png" alt="Einstellungsliste" loading="lazy">
-      </div>
-    </div></div>
-
-    <div class="step"><div class="num">4</div><div>
-      <h3>Fertig</h3>
-      <p>Das Display verbindet sich und zeigt den Druckerstatus. Spätere Updates kommen drahtlos: unter <b>Einstellungen → Firmware → Web-Update</b> einschalten, die angezeigte Adresse im Browser öffnen und die <code>-update.bin</code> aus dem <a href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases/latest" style="color:var(--acc)">neuesten Release</a> hochladen. Die Einstellungen bleiben dabei erhalten.</p>
-    </div></div>
+  <p class="sub">Die Anleitung führt dich Schritt für Schritt durch alles, ungefähr zehn Minuten inklusive Einrichtung.</p>
+  <div class="teaser">
+    <a href="install.html#1"><i>1</i><b>Anschließen</b><span>USB-C-Datenkabel an den Rechner</span></a>
+    <a href="install.html#2"><i>2</i><b>Installieren</b><span>Firmware {{FW}} direkt aus dem Browser</span></a>
+    <a href="install.html#3"><i>3</i><b>Einrichten</b><span>WLAN, Bambuddy und MQTT am Display</span></a>
+    <a href="install.html#4"><i>4</i><b>Fertig</b><span>Updates danach drahtlos</span></a>
   </div>
+  <div class="cta" style="margin-top:28px"><a class="btn p" href="install.html">⚡ Zur Installationsanleitung</a></div>
 </div></section>
 
 <section id="faq" class="alt"><div class="wrap">

@@ -74,9 +74,9 @@ jobs:
           }
           EOF
 
-          sed -i "s/{{FW}}/${fw}/g; s/{{BB}}/${bb}/g" _site/index.html
-          if grep -q '{{' _site/index.html; then
-            echo "::error::Platzhalter in index.html nicht ersetzt"
+          sed -i "s/{{FW}}/${fw}/g; s/{{BB}}/${bb}/g" _site/*.html
+          if grep -l '{{' _site/*.html; then
+            echo "::error::Platzhalter in den oben genannten Seiten nicht ersetzt"
             exit 1
           fi
           touch _site/.nojekyll

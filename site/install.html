@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!--
+  Installationsanleitung als Stepper. {{FW}} ersetzt pages.yml, ebenso liegt
+  dort manifest.json mit der -full.bin des neuesten Releases.
+  Schritt per Adresse anspringbar: install.html#1 … #4.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installieren – Bambuddy Screen</title>
+<meta name="description" content="Bambuddy-Screen-Firmware in vier Schritten im Browser installieren und am Display einrichten.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="index.html"><i></i>Bambuddy Screen</a>
+  <div class="links">
+    <a href="index.html#funktionen">Funktionen</a>
+    <a href="index.html#voraussetzungen">Voraussetzungen</a>
+    <a href="install.html" style="color:var(--fg)">Installieren</a>
+    <a href="index.html#faq">FAQ</a>
+    <a class="gh" href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32">★ GitHub</a>
+  </div>
+</div></nav>
+
+<main class="guide"><div class="wrap">
+  <div class="eyebrow">Installationsanleitung</div>
+  <h2>Bambuddy Screen installieren</h2>
+  <p class="sub">Firmware {{FW}}, ohne Zugangsdaten gebaut. WLAN und Bambuddy richtest du danach direkt am Touchscreen ein.</p>
+
+  <div class="stepper" role="tablist">
+    <button role="tab" data-step="1"><i>1</i><span>Anschließen</span></button>
+    <button role="tab" data-step="2"><i>2</i><span>Installieren</span></button>
+    <button role="tab" data-step="3"><i>3</i><span>Einrichten</span></button>
+    <button role="tab" data-step="4"><i>4</i><span>Fertig</span></button>
+  </div>
+
+  <section class="pane" data-step="1" role="tabpanel">
+    <h3>Display anschließen</h3>
+    <p>Das Display per USB-C mit dem Rechner verbinden. Es startet sofort, egal was gerade darauf läuft.</p>
+    <ul class="check">
+      <li><b>Datenkabel</b> verwenden. Reine Ladekabel haben keine Datenleitungen, dann taucht das Display nie auf.</li>
+      <li><b>Chrome oder Edge</b> am Rechner. Safari, Firefox und Handys können keine USB-Geräte ansprechen.</li>
+      <li>Das Display: <b>Sunton ESP32-4848S040</b> mit kapazitivem Touch. <a href="index.html#voraussetzungen" style="color:var(--acc)">Wo kaufen?</a></li>
+    </ul>
+  </section>
+
+  <section class="pane" data-step="2" role="tabpanel">
+    <h3>Firmware installieren</h3>
+    <p>Auf den Knopf klicken, im Fenster des Browsers den seriellen Anschluss wählen (meist <b>USB Serial</b> oder <b>CH340</b>) und <b>Installieren</b> bestätigen. Das dauert etwa eine Minute.</p>
+    <div class="install">
+      <esp-web-install-button manifest="manifest.json">
+        <button slot="activate" class="btn p">⚡ Firmware {{FW}} installieren</button>
+        <span slot="unsupported" class="unsupported">Dein Browser kann keine USB-Geräte ansprechen. Bitte Chrome oder Edge am Rechner verwenden.</span>
+        <span slot="not-allowed" class="unsupported">Die Installation funktioniert nur über https.</span>
+      </esp-web-install-button>
+      <a class="btn s" href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases/latest">Release ansehen</a>
+    </div>
+    <p class="note">Beim ersten Mal <b>„Gerät löschen“</b> anhaken. Dabei geht alles verloren, was vorher auf dem Display war.</p>
+    <p class="note">Wird kein Anschluss angezeigt: anderes Kabel probieren. Hilft das nicht, <b>BOOT</b> gedrückt halten, kurz <b>RESET</b> drücken und BOOT loslassen. Unter Windows braucht es eventuell den CH340-Treiber.</p>
+  </section>
+
+  <section class="pane" data-step="3" role="tabpanel">
+    <div class="two">
+      <div>
+        <h3>Am Display einrichten</h3>
+        <p>Nach dem Neustart öffnest du die Einstellungen direkt am Touchscreen:</p>
+        <ol>
+          <li><b>System → WLAN:</b> Netz auswählen, Passwort eingeben.</li>
+          <li><b>System → Einstellungen</b>, Bereich Bambuddy: Adresse deiner Instanz (z. B. <code>http://192.168.1.20:8000</code>), API-Key und Drucker-ID.</li>
+          <li><b>Kamera-Token</b> (optional) für das Live-Bild vom Drucker.</li>
+          <li><b>MQTT</b> (empfohlen): Broker, Benutzer, Passwort und Topic <code>bambuddy/printers/&lt;Seriennummer&gt;/status</code>.</li>
+        </ol>
+        <p class="note ok">Den API-Key legst du in Bambuddy unter <b>Settings → API Keys</b> an.</p>
+      </div>
+      <div class="shots">
+        <img src="img/screen-system.png" alt="System-Ansicht mit WLAN und Einstellungen" loading="lazy">
+        <img src="img/screen-einstellungen.png" alt="Einstellungsliste" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" data-step="4" role="tabpanel">
+    <div class="two">
+      <div>
+        <h3>Fertig 🎉</h3>
+        <p>Das Display verbindet sich und zeigt den Druckerstatus.</p>
+        <p style="margin-top:14px"><b>Spätere Updates</b> kommen drahtlos, die Einstellungen bleiben dabei erhalten:</p>
+        <ol>
+          <li>Am Display <b>Einstellungen → Firmware → Web-Update</b> einschalten.</li>
+          <li>Die angezeigte Adresse im Browser öffnen.</li>
+          <li>Die <code>-update.bin</code> aus dem <a href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases/latest" style="color:var(--acc)">neuesten Release</a> hochladen.</li>
+        </ol>
+        <p class="note">Solange Web-Update eingeschaltet ist, kann jeder im selben Netz das Display flashen. Danach wieder ausschalten.</p>
+      </div>
+      <div class="shots"><img src="img/screen-status.png" alt="Status-Ansicht nach der Einrichtung" loading="lazy"></div>
+    </div>
+  </section>
+
+  <div class="pager">
+    <button class="btn s" id="prev">← Zurück</button>
+    <button class="btn p" id="next">Weiter →</button>
+    <a class="btn p" id="home" href="index.html" hidden>Zur Startseite</a>
+  </div>
+</div></main>
+
+<footer><div class="wrap">
+  <span>Bambuddy Screen · Open Source · nicht offiziell mit Bambuddy oder Bambu Lab verbunden</span>
+  <span><a href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32/releases">Releases</a> · <a href="https://github.com/rico001/bambuddy-screen-4848S040CI-esp32">GitHub</a></span>
+</div></footer>
+
+<script>
+const LAST = 4;
+const tabs = document.querySelectorAll('.stepper button');
+const panes = document.querySelectorAll('.pane');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const home = document.getElementById('home');
+
+function show(n) {
+  n = Math.min(Math.max(n, 1), LAST);
+  tabs.forEach(t => {
+    const s = +t.dataset.step;
+    t.classList.toggle('act', s === n);
+    t.classList.toggle('done', s < n);
+    t.setAttribute('aria-selected', s === n);
+  });
+  panes.forEach(p => p.classList.toggle('act', +p.dataset.step === n));
+  prev.style.visibility = n === 1 ? 'hidden' : 'visible';
+  next.hidden = n === LAST;
+  home.hidden = n !== LAST;
+  if (location.hash !== '#' + n) history.replaceState(null, '', '#' + n);
+  return n;
+}
+
+let cur = show(parseInt(location.hash.slice(1), 10) || 1);
+tabs.forEach(t => t.addEventListener('click', () => { cur = show(+t.dataset.step); }));
+prev.addEventListener('click', () => { cur = show(cur - 1); });
+next.addEventListener('click', () => { cur = show(cur + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+window.addEventListener('hashchange', () => { cur = show(parseInt(location.hash.slice(1), 10) || 1); });
+</script>
+</body>
+</html>
