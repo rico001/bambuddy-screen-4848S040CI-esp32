@@ -3,20 +3,23 @@
 Display für eine selbst gehostete [Bambuddy](https://wiki.bambuddy.cool)-Instanz
 auf einem Sunton ESP32-4848S040CI (480x480, LVGL 9.2).
 
-**Getestet gegen Bambuddy-Version: v1.3.2**
-**Letzte Prüfung: 2026-11-24, 16:22 Uhr — Instanz auf v1.3.2; laut Release Notes
-„no breaking API changes“, der Schemavergleich bestätigt das: kein
-genutzter Endpunkt, Parameter oder Antwortfeld geändert (neu nur
-Wartungsprotokoll-Routen und optionale Felder). Live geprüft (Drucker
-IDLE): alle Status-, AMS-, Queue-, Archiv-, Smart-Plug- und
-Filamentfelder, `print/objects`, Snapshot (JPEG), Thumbnail (PNG), Cover
-mit Kamera-Token weiter 401; HMS-Skala und Materialableitung im Frontend
-unverändert. Angepasst: Der MQTT-Status trägt jetzt das komplette AMS
-und ist von ~0,7 auf 2,8 KB gewachsen. MQTT-Puffer deshalb auf 8 KB
-(vorher 4 KB, mit zweitem AMS oder ein paar HMS-Fehlern drohte stilles
-Verwerfen), und der Payload wird nur noch gefiltert eingelesen. Offen:
-Cover nur bei laufendem Druck abrufbar; `hms_errors` per MQTT war leer,
-Aufbau der Einträge also nicht live gesehen**
+**Getestet gegen Bambuddy-Version: v1.4.1**
+**Letzte Prüfung: 2027-01-01, 13:58 Uhr — Instanz von v1.3.2 auf v1.4.1
+(1.4.0 dazwischen übersprungen, beide Release Notes gelesen: jeweils „no
+breaking API changes“). Schemavergleich: kein genutzter Endpunkt,
+Parameter oder Antwortfeld entfernt oder umbenannt, nur optionale Felder
+dazu (`queue_preheat`, `panda_breath`, `label`, `clears_plate` …). Live
+geprüft (Drucker RUNNING): alle Status-, AMS-, Queue-, Archiv-,
+Smart-Plug- und Filamentfelder, `print/objects`, Snapshot (JPEG, mit
+Token und jetzt auch mit API-Key), Thumbnail (PNG), Cover (PNG; mit
+zusätzlichem Kamera-Token weiter 401), MQTT 3,0 KB von 8 KB, HMS-Skala
+unverändert. Angepasst: Materialableitung beim AMS-Slot. Bambuddy 1.4.1
+(#4006) erkennt zusammengesetzte Arten wie PETG-CF, PLA-CF oder PA6-CF,
+vorher machte es wie das Display „PETG“ daraus. `bambuddy_filament.cpp`
+bildet die neue Erkennung nach (gegen alle 103 integrierten Profile mit
+dem Frontend verglichen: identisch), Materialknöpfe von 32 auf 48. Offen:
+`hms_errors` per MQTT weiter leer, Aufbau der Einträge nicht live
+gesehen**
 
 Dieselbe Versionsnummer steht ein zweites Mal im Code, als
 `BB_TESTED_VERSION` in `src/bambuddy_version.h`. Das Display fragt die
@@ -117,8 +120,8 @@ New/Changed/Fixes nach allem durchsuchen, was das Display berührt:
 Jeden Treffer gegen den Code halten und in der Zusammenfassung sagen, ob er
 das Display betrifft. Auch Verhaltensänderungen auf dem Server zählen, die
 das Display nachbildet oder umgeht. Beispiel: Bambuddys Auto-Off wartet ab
-1.3.3 auf eine laufende AMS-Trocknung. Das Display schaltet die Steckdose
-aber selbst und bekommt diese Schonung nicht mit.
+1.4.0 (#3660) auf eine laufende AMS-Trocknung. Das Display schaltet die
+Steckdose aber selbst und bekommt diese Schonung nicht mit.
 
 **Vorabversionen nur als Vorwarnung lesen, nie dagegen anpassen.** Sie
 laufen nicht auf der Instanz (siehe Schritt 1). Was dort an kommenden
@@ -179,7 +182,8 @@ Fehlerantwort mit (siehe unten).
   2. die Überschrift `## Genutzte Endpunkte (Stand vX.Y.Z)` weiter unten,
   3. `## Tested With` in `README.md` — das ist die einzige Versionsangabe
      ausserhalb dieser Datei und des Codes und wird deshalb am leichtesten
-     vergessen. Zu finden mit `grep -rn '1\.2\.5' README.md CLAUDE.md src/`.
+     vergessen. Zu finden mit `grep -rn '1\.4\.1' README.md CLAUDE.md src/`
+     (die zuletzt geprüfte Version einsetzen).
 
 Ohne diesen Zeitstempel weiß beim nächsten Mal niemand, ob die Prüfung von
 gestern oder von vor einem halben Jahr stammt — und damit auch nicht, wie
@@ -201,10 +205,16 @@ hier nachsehen:
 - **Archivdruck läuft zweistufig:** `POST /queue/` mit
   `{"printer_id":N,"archive_id":M,"manual_start":true}` anlegen, dann
   `POST /queue/{id}/start`. `manual_start` verhindert, dass der Auftrag
-  losläuft, bevor die Rückfrage zur Druckplatte beantwortet ist.
+  losläuft, bevor die Rückfrage zur Druckplatte beantwortet ist. Seit 1.4.1
+  (#4086) bekommen die weggelassenen Optionen (Zeitraffer, Bettnivellierung,
+  Kalibrierungen) die Vorgaben aus **Settings > Print Queue** statt
+  Bambuddys fester Standardwerte. Ein Archivdruck vom Display läuft also so
+  wie einer aus der Weboberfläche, und das ist gewollt.
 - **Bilder: je nach Route ein anderer Weg — seit 1.2.5.7 getrennt.**
-  `/printers/{id}/camera/snapshot` braucht weiterhin den **Kamera-Token**
-  in der URL (`?token=`); der API-Key allein ergibt dort 401.
+  `/printers/{id}/camera/snapshot` nimmt den **Kamera-Token** in der URL
+  (`?token=`), das Display nutzt ihn. Seit 1.4.0 (#3707) geht dort auch der
+  API-Key im Header (live geprüft: 200 image/jpeg), bis 1.3.2 ergab er 401.
+  Umgestellt ist das nicht, der Token funktioniert weiter.
   `/printers/{id}/cover` und `/archives/{id}/thumbnail` nehmen den
   Kamera-Token dagegen **nicht mehr** an, sondern nur den **API-Key im
   Header** (oder einen Media-Token aus `POST /auth/media-token`, gedacht für
@@ -240,6 +250,19 @@ hier nachsehen:
   Nachzulesen im ausgelieferten Frontend — seit 1.3.0 nicht mehr in
   `index-*.js`, sondern in `{BASE_URL}/assets/ConfigureAmsSlotModal-*.js`
   (Suche nach `GFL99`; zum Auffinden siehe „Frontend durchsuchen" unten).
+  **Die Materialerkennung selbst steht seit 1.4.1 in einer eigenen Datei,
+  `assets/printerFilamentTypes-*.js`** (rund 1 KB, Suche nach `PETG-CF`):
+  eine Liste von 44 Arten samt zusammengesetzten wie PETG-CF, PA6-CF oder
+  PLA-AERO, dazu der Alias NYLON → PA. Zuerst werden zwei aufeinanderfolgende
+  Wörter mit Bindestrich verbunden („PETG CF“), sonst gewinnt die längste
+  Art, die als ganzes Wort vorkommt. Bis 1.4.0 galt der Bindestrich als
+  Wortgrenze, und aus „PETG-CF“ wurde „PETG“ (#4006). Bei lokalen Presets
+  gilt das Material aus dem Namen, sofern es in der Liste steht, erst sonst
+  das Feld `filament_type`. Bei jedem Durchlauf die Liste in
+  `MATERIALS[]` mit der Datei vergleichen. Am schnellsten geht das, wenn
+  man die Ableitung für alle Namen aus `GET /cloud/builtin-filaments`
+  einmal in C (Funktionen aus `bambuddy_filament.cpp`) und einmal als
+  Nachbau des JavaScript rechnet und die Ergebnisse vergleicht.
   Bei Zweifeln über das Verhalten der
   Oberfläche ist das die verlässlichste Quelle — verlässlicher als die
   API-Beschreibung, die bei `tray_info_idx` in die Irre führt.
@@ -320,7 +343,7 @@ hier nachsehen:
   FINISH, FAILED, PREPARE), kein Enum der API. Unbekannte Werte müssen
   durchgereicht statt verschluckt werden.
 
-## Genutzte Endpunkte (Stand v1.3.2)
+## Genutzte Endpunkte (Stand v1.4.1)
 
 | Endpunkt | Datei |
 |---|---|
@@ -349,7 +372,7 @@ HTTP-Antwort, nur `printer_name` statt `name`. Ausgewertet wird beides von
 verworfen.** Seit 1.3.2 trägt er zusätzlich `ams` (komplett, mit
 Trocknerwerten, ~1,6 KB je Einheit), `vt_tray`, `hms_errors`,
 `door_open` und `active_extruder`: gemessen 2,8 KB mit einem AMS, vorher
-~0,7 KB. PubSubClient verwirft eine Nachricht über `MQTT_BUFFER`
+~0,7 KB. In 1.4.1 während eines Drucks 3,0 KB (AMS-Teil 1,8 KB). PubSubClient verwirft eine Nachricht über `MQTT_BUFFER`
 (`bambuddy_mqtt.cpp`, jetzt 8 KB) ohne Fehler und ohne Logzeile, und das
 Display bleibt auf dem letzten Stand stehen. Deshalb bei jedem Durchlauf
 eine echte Nachricht mitlesen und die Größe gegen den Puffer halten:

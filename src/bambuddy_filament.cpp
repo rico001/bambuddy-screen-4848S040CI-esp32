@@ -25,12 +25,38 @@
 // Weicht das ab, hat ein Slot je nach Bedienweg andere Temperaturen.
 // ============================================================
 
-// Reihenfolge wie in Bambuddy: Es gewinnt der erste Treffer, deshalb steht
-// PETG vor PET und PCTG vor PC.
-static const char *const MATERIALS[] = {"PLA", "PETG", "PCTG", "ABS",  "ASA",
-                                        "TPU", "PC",   "PA",   "NYLON", "PVA",
-                                        "HIPS", "PP",  "PET"};
+// Die Materialarten, die Bambuddy kennt — Liste und Reihenfolge wie im
+// Frontend (seit 1.4.1 in assets/printerFilamentTypes-*.js). Bis 1.4.0 galt
+// der Bindestrich als Wortgrenze, und aus "PETG-CF" wurde "PETG"; ein
+// Auftrag fuer PETG-CF wartete dann ewig auf sein Filament (Bambuddy #4006).
+// Deshalb stehen die zusammengesetzten Arten hier als eigene Eintraege.
+static const char *const MATERIALS[] = {
+    "PLA-AERO", "ASA-AERO", "PAHT-CF", "PA12-CF", "PETG-CF", "PPS-CF", "PPS-GF",
+    "PPA-CF",   "PPA-GF",   "PLA-CF",  "PLA-GF",  "PA6-CF",  "PA6-GF", "ABS-GF",
+    "ASA-CF",   "ASA-GF",   "PET-CF",  "PC-ABS",  "PA-CF",   "PC-CF",  "PP-CF",
+    "PP-GF",    "PE-CF",    "PLA-S",   "ABS-S",   "PA-S",    "PCTG",   "PETG",
+    "BVOH",     "HIPS",     "PEEK",    "PLA",     "PHA",     "ABS",    "ASA",
+    "TPU",      "PVA",      "PPS",     "EVA",     "PEI",     "PC",     "PA",
+    "PP",       "PE"};
 static constexpr int MATERIAL_COUNT = sizeof(MATERIALS) / sizeof(MATERIALS[0]);
+
+// Andere Schreibweisen derselben Art: gesucht wie die Arten oben, gemeldet
+// wird die rechte Spalte.
+struct material_alias_t {
+    const char *name;
+    const char *type;
+};
+static const material_alias_t MATERIAL_ALIASES[] = {{"NYLON", "PA"}};
+static constexpr int MATERIAL_ALIAS_COUNT =
+    sizeof(MATERIAL_ALIASES) / sizeof(MATERIAL_ALIASES[0]);
+
+static bool is_known_material(const char *material)
+{
+    for (int i = 0; i < MATERIAL_COUNT; i++) {
+        if (strcasecmp(material, MATERIALS[i]) == 0) return true;
+    }
+    return false;
+}
 
 // Generische Kurz-IDs je Material. Ein lokales Preset hat keine eigene
 // Filament-ID, die der Drucker kennt — Bambuddy schickt deshalb die
@@ -57,19 +83,82 @@ static bool is_word_char(char c)
     return isalnum((unsigned char)c) != 0;
 }
 
-// Wortgrenzen-Suche: "PA" darf nicht in "PAHT" anschlagen, "PET" nicht in
-// "PETG". Ohne diese Pruefung bekaeme ein PETG-Profil die Temperaturen von
-// PET, und das faellt erst am verzogenen Druck auf.
-static const char *find_word(const char *haystack, const char *needle)
+// Wortgrenzen-Suche: "PA" darf nicht in "PAHT" anschlagen, "PP" nicht in
+// "PPS". Bindestrich und Pluszeichen sind Grenzen, "PLA" trifft also auch
+// in "PLA+".
+static bool contains_word(const char *haystack, const char *needle)
 {
     const size_t len = strlen(needle);
     for (const char *p = haystack; *p; p++) {
         if (strncasecmp(p, needle, len) != 0) continue;
         if (p != haystack && is_word_char(p[-1])) continue;
         if (is_word_char(p[len])) continue;
-        return p;
+        return true;
     }
-    return nullptr;
+    return false;
+}
+
+static bool is_token_char(char c)
+{
+    return is_word_char(c) || c == '+' || c == '-';
+}
+
+// Materialart in einem Text suchen, wie Bambuddys Frontend es tut:
+//  1. Zwei aufeinanderfolgende Woerter, mit Bindestrich verbunden, ergeben
+//     eine bekannte Art ("PETG CF" -> PETG-CF).
+//  2. Sonst die laengste bekannte Art, die als ganzes Wort vorkommt — so
+//     gewinnt PETG-CF vor PETG und PCTG vor PC.
+static bool find_material(const char *text, char *out, size_t out_len)
+{
+    const char *prev = nullptr;
+    size_t prev_len = 0;
+    for (const char *p = text; *p;) {
+        if (!is_token_char(*p)) {
+            p++;
+            continue;
+        }
+        const char *start = p;
+        while (*p && is_token_char(*p)) p++;
+        const size_t len = (size_t)(p - start);
+
+        if (prev && prev_len + 1 + len < 24) {
+            char pair[24];
+            memcpy(pair, prev, prev_len);
+            pair[prev_len] = '-';
+            memcpy(pair + prev_len + 1, start, len);
+            pair[prev_len + 1 + len] = '\0';
+            for (int i = 0; i < MATERIAL_COUNT; i++) {
+                if (strcasecmp(pair, MATERIALS[i]) == 0) {
+                    bambuddy_copy_field(out, out_len, MATERIALS[i]);
+                    return true;
+                }
+            }
+        }
+        prev = start;
+        prev_len = len;
+    }
+
+    // Bei gleicher Laenge gewinnt der fruehere Eintrag, wie bei der
+    // stabilen Sortierung im Frontend.
+    const char *best = nullptr;
+    size_t best_len = 0;
+    for (int i = 0; i < MATERIAL_COUNT; i++) {
+        const size_t len = strlen(MATERIALS[i]);
+        if (len > best_len && contains_word(text, MATERIALS[i])) {
+            best = MATERIALS[i];
+            best_len = len;
+        }
+    }
+    for (int i = 0; i < MATERIAL_ALIAS_COUNT; i++) {
+        const size_t len = strlen(MATERIAL_ALIASES[i].name);
+        if (len > best_len && contains_word(text, MATERIAL_ALIASES[i].name)) {
+            best = MATERIAL_ALIASES[i].type;
+            best_len = len;
+        }
+    }
+    if (!best) return false;
+    bambuddy_copy_field(out, out_len, best);
+    return true;
 }
 
 // Namenszusaetze ab "@" gehoeren zum Druckermodell ("Bambu PLA @BBL P1S"),
@@ -92,24 +181,17 @@ static void derive_material(const char *name, char *out, size_t out_len)
 
     // "Bambu Support For PA/PET": Das Material steht hinter "Support For",
     // davor steht das Traegermaterial des Herstellers.
-    const char *search = base;
-    const char *support = nullptr;
+    // Findet sich dort nichts, zaehlt wie im Frontend der ganze Name.
     for (const char *p = base; *p; p++) {
-        if (strncasecmp(p, "SUPPORT FOR ", 12) == 0) {
-            support = p + 12;
+        if (strncasecmp(p, "SUPPORT FOR ", 12) == 0 && (p == base || !is_word_char(p[-1]))) {
+            if (find_material(p + 12, out, out_len)) return;
             break;
         }
     }
-    if (support) search = support;
 
-    for (int i = 0; i < MATERIAL_COUNT; i++) {
-        if (find_word(search, MATERIALS[i])) {
-            bambuddy_copy_field(out, out_len, MATERIALS[i]);
-            return;
-        }
-    }
+    if (find_material(base, out, out_len)) return;
 
-    // Kein bekanntes Material: zweites Wort nehmen ("Fiberon PA6-CF" -> PA6-CF).
+    // Kein bekanntes Material: zweites Wort nehmen ("Fiberon PA612-CF" -> PA612-CF).
     const char *space = strchr(base, ' ');
     if (space && space[1]) {
         bambuddy_copy_field(out, out_len, space + 1);
@@ -150,13 +232,25 @@ static const char *generic_tray_idx(const char *material)
         if (strcmp(m, GENERIC_IDS[i].material) == 0) return GENERIC_IDS[i].idx;
     }
 
-    // Wie im Frontend abgestuft weitersuchen: erst ohne CF-Endung, dann ohne
-    // "+", zuletzt nur das erste Teilwort ("PLA-CF" -> "PLA").
+    // Wie im Frontend abgestuft weitersuchen: erst ohne CF-Endung
+    // ("PETG-RCF" -> "PETG-R"), dann ohne "+" am Ende, zuletzt nur das erste
+    // Teilwort ("PETG-RCF" -> "PETG").
     char trimmed[24];
-    bambuddy_copy_field(trimmed, sizeof(trimmed), m);
-    char *cut = strpbrk(trimmed, "-+ ");
-    if (cut) {
-        *cut = '\0';
+    for (int step = 0; step < 3; step++) {
+        bambuddy_copy_field(trimmed, sizeof(trimmed), m);
+        size_t len = strlen(trimmed);
+        if (step == 0) {
+            if (len < 2 || strcmp(trimmed + len - 2, "CF") != 0) continue;
+            len -= 2;
+            if (len > 0 && (trimmed[len - 1] == '-' || isspace((unsigned char)trimmed[len - 1]))) len--;
+            trimmed[len] = '\0';
+        } else if (step == 1) {
+            if (len < 1 || trimmed[len - 1] != '+') continue;
+            trimmed[len - 1] = '\0';
+        } else {
+            char *cut = strpbrk(trimmed, "- \t");
+            if (cut) *cut = '\0';
+        }
         for (int i = 0; i < GENERIC_ID_COUNT; i++) {
             if (strcmp(trimmed, GENERIC_IDS[i].material) == 0) return GENERIC_IDS[i].idx;
         }
@@ -408,12 +502,14 @@ static bool fetch_local(int &count)
         snprintf(p.id, sizeof(p.id), "local_%d", (int)id);
         strip_variant(name, p.name, sizeof(p.name));
 
-        // Der ausdrueckliche Typ des Presets schlaegt die Namensdeutung.
+        // Wie im Frontend: Ergibt der Name eine bekannte Materialart, gilt
+        // sie. Nur sonst zaehlt der ausdrueckliche Typ des Presets.
+        derive_material(name, p.material, sizeof(p.material));
         const char *type = obj["filament_type"] | "";
-        if (type[0]) {
+        if (is_known_material(p.material)) {
+            for (char *c = p.material; *c; c++) *c = toupper((unsigned char)*c);
+        } else if (type[0]) {
             bambuddy_copy_field(p.material, sizeof(p.material), type);
-        } else {
-            derive_material(name, p.material, sizeof(p.material));
         }
 
         p.temp_min = obj["nozzle_temp_min"] | 0;
@@ -794,9 +890,11 @@ void bambuddy_filament_effective_temps(const bambuddy_filament_preset_t &preset,
 {
     if (!lo || !hi) return;
 
-    if (preset.temp_min > 0 && preset.temp_max > 0) {
-        *lo = preset.temp_min;
-        *hi = preset.temp_max;
+    // Wie im Frontend: Bringt das Preset auch nur eine Grenze mit, gilt die
+    // Materialtabelle nicht mehr, und die fehlende Grenze wird 190 bzw. 230.
+    if (preset.temp_min > 0 || preset.temp_max > 0) {
+        *lo = preset.temp_min > 0 ? preset.temp_min : 190;
+        *hi = preset.temp_max > 0 ? preset.temp_max : 230;
         return;
     }
     material_temps(preset.material, lo, hi);

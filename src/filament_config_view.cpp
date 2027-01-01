@@ -53,10 +53,11 @@ static constexpr int ROW_H = 44;
 // knapp darueber, damit fuer sie keine Hinweiszeile noetig wird.
 static constexpr int MAX_ROWS = 28;
 
-// 27 verschiedene Materialien kommen in der Liste vor. Zu wenige Plaetze
-// hiesse: Profile, deren Material keinen Knopf bekommt, sind gar nicht mehr
+// 36 verschiedene Materialien kommen in der Liste vor (Bambuddy 1.4.1:
+// PETG-CF, PLA-CF usw. zaehlen seitdem einzeln). Zu wenige Plaetze hiesse:
+// Profile, deren Material keinen Knopf bekommt, sind gar nicht mehr
 // erreichbar — es gibt kein "Alle" mehr, das sie einfangen wuerde.
-static constexpr int MATERIAL_SLOTS = 32;
+static constexpr int MATERIAL_SLOTS = 48;
 
 // Fuenf feste Farben decken den Alltag ab; alles andere kommt aus dem Rad.
 static const uint32_t QUICK_COLORS[] = {0x000000, 0xFFFFFF, 0xE53935, 0x43A047, 0x1E88E5};
